@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ahmad Wellness ERP{% endblock %} | Ahmad Pharmacy</title>
+
+    <!-- Bootstrap 5 & Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <!-- CSRF Token -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* ============================================================
+           GLOBAL DESIGN SYSTEM
+        ============================================================ */
+        :root {
+            --sidebar-w:     260px;
+            --sidebar-bg:    #070d1a;
+            --sidebar-hover: rgba(56,189,248,0.09);
+            --neon:          #38bdf8;
+            --neon-glow:     rgba(56,189,248,0.3);
+            --accent:        #2563eb;
+            --success:       #10b981;
+            --warning:       #f59e0b;
+            --danger:        #ef4444;
+            --bg:            #f0f4f8;
+            --card-bg:       #ffffff;
+            --text-main:     #0f172a;
+            --text-muted:    #64748b;
+            --border:        #e2e8f0;
+            --topbar-h:      54px;
+            --font:          'Inter', sans-serif;
+            --mono:          'JetBrains Mono', monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body { height: 100%; overflow: hidden; }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text-main);
+            font-size: 13px;
+        }
+
+        /* -------------------------------------------------- Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        .sidebar {
+            position: fixed; left: 0; top: 0;
+            width: var(--sidebar-w); height: 100vh;
+            background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            z-index: 1100;
+            box-shadow: 3px 0 20px rgba(0,0,0,0.4);
+            transition: width 0.25s ease;
+        }
+
+        /* Brand */
+        .sb-brand {
+            padding: 20px 22px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            display: flex; align-items: center; gap: 12px;
+            text-decoration: none;
+        }
+        .sb-brand-icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--neon), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; color: white; flex-shrink: 0;
+        }
+        .sb-brand-text { line-height: 1.2; }
+        .sb-brand-name { font-weight: 900; font-size: 15px; color: #fff; letter-spacing: -0.5px; }
+        .sb-brand-sub  { font-size: 9px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.8px; }
+
+        /* Nav groups */
+        .sb-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 0 20px; }
+        .sb-group { padding: 16px 22px 6px; font-size: 9.5px; font-weight: 800;
+                    text-transform: uppercase; letter-spacing: 1.5px; color: #334155; }
+
+        .sb-link {
+            display: flex; align-items: center; gap: 11px;
+            padding: 9px 22px; color: #64748b;
+            text-decoration: none; font-weight: 500; font-size: 12.5px;
+            border-left: 3px solid transparent;
+            transition: all 0.18s; position: relative;
+        }
+        .sb-link:hover {
+            background: var(--sidebar-hover); color: var(--neon);
+            border-left-color: var(--neon);
+        }
+        .sb-link.active {
+            background: var(--sidebar-hover); color: var(--neon);
+            border-left-color: var(--neon);
+        }
+        .sb-link i { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+        .sb-badge {
+            margin-left: auto; background: var(--danger);
+            color: white; border-radius: 10px; padding: 1px 7px;
+            font-size: 9px; font-weight: 800;
+        }
+        .sb-shortcut {
+            margin-left: auto; font-size: 9px; font-weight: 700;
+            color: #334155; font-family: var(--mono);
+            background: rgba(255,255,255,0.05); border: 1px solid #1e293b;
+            padding: 1px 5px; border-radius: 3px;
+        }
+
+        /* Logout at bottom */
+        .sb-footer {
+            padding: 14px 22px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .sb-logout {
+            display: flex; align-items: center; gap: 11px;
+            color: #64748b; text-decoration: none; font-size: 12.5px; font-weight: 500;
+            padding: 8px 0; transition: color 0.2s;
+        }
+        .sb-logout:hover { color: var(--danger); }
+
+        /* ============================================================
+           MAIN AREA
+        ============================================================ */
+        .main-area {
+            margin-left: var(--sidebar-w);
+            height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        /* Top bar */
+        .topbar {
+            height: var(--topbar-h); min-height: var(--topbar-h);
+            background: var(--sidebar-bg);
+            display: flex; align-items: center;
+            padding: 0 28px; gap: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            position: sticky; top: 0; z-index: 900;
+        }
+        .topbar-ticker {
+            flex: 1; font-family: var(--mono); font-size: 10.5px;
+            color: var(--neon); white-space: nowrap; overflow: hidden;
+        }
+        .topbar-ticker marquee { display: block; }
+
+        .topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+        .tb-time {
+            font-family: var(--mono); font-size: 13px; color: var(--neon);
+            font-weight: 700; letter-spacing: 1px;
+        }
+        .tb-user {
+            background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.2);
+            color: var(--neon); padding: 4px 14px; border-radius: 20px;
+            font-size: 11px; font-weight: 700;
+        }
+        .tb-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 6px var(--success);
+            flex-shrink: 0;
+        }
+
+        /* Content area */
+        .content-area {
+            flex: 1; overflow-y: auto; padding: 26px 32px;
+        }
+
+        /* Page header */
+        .page-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px; padding-bottom: 16px;
+            border-bottom: 2px solid var(--border);
+        }
+        .page-title { font-size: 22px; font-weight: 900; color: var(--text-main); letter-spacing: -0.5px; }
+        .page-subtitle { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+
+        /* ============================================================
+           CARDS
+        ============================================================ */
+        .card-glass {
+            background: var(--card-bg); border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 15px rgba(0,0,0,0.06);
+            padding: 22px;
+        }
+        .card-title-bar {
+            font-size: 13px; font-weight: 800; color: var(--text-main);
+            margin-bottom: 16px; padding-bottom: 10px;
+            border-bottom: 2px solid var(--bg);
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        /* KPI Cards */
+        .kpi-card {
+            background: var(--card-bg); border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 20px 22px; position: relative;
+            overflow: hidden; text-decoration: none; display: block;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 1px 10px rgba(0,0,0,0.05);
+        }
+        .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .kpi-card::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+            height: 4px;
+        }
+        .kpi-blue::after   { background: var(--accent); }
+        .kpi-green::after  { background: var(--success); }
+        .kpi-orange::after { background: var(--warning); }
+        .kpi-red::after    { background: var(--danger); }
+        .kpi-purple::after { background: #8b5cf6; }
+
+        .kpi-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; margin-bottom: 14px;
+        }
+        .kpi-icon.blue   { background: #dbeafe; color: var(--accent); }
+        .kpi-icon.green  { background: #d1fae5; color: var(--success); }
+        .kpi-icon.orange { background: #fef3c7; color: var(--warning); }
+        .kpi-icon.red    { background: #fee2e2; color: var(--danger); }
+        .kpi-icon.purple { background: #ede9fe; color: #8b5cf6; }
+
+        .kpi-label { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+        .kpi-value { font-family: var(--mono); font-size: 24px; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+        .kpi-sub   { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+        /* ============================================================
+           TABLES
+        ============================================================ */
+        .table-pro { width: 100%; border-collapse: collapse; }
+        .table-pro thead th {
+            background: #f8fafc; font-size: 10px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted);
+            padding: 10px 14px; border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+        .table-pro tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+        .table-pro tbody tr:hover { background: #f8fafc; }
+        .table-pro tbody td { padding: 10px 14px; vertical-align: middle; }
+
+        /* ============================================================
+           FORM CONTROLS
+        ============================================================ */
+        .candela-input {
+            width: 100%; border: 1.5px solid var(--border);
+            border-radius: 8px; padding: 8px 12px;
+            font-size: 13px; font-weight: 500; font-family: var(--font);
+            background: #fff; color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .candela-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+            background: #fffde7;
+        }
+        .candela-label {
+            font-size: 10px; font-weight: 800; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.6px;
+            display: block; margin-bottom: 5px;
+        }
+
+        /* ============================================================
+           BUTTONS
+        ============================================================ */
+        .btn-pro {
+            padding: 8px 18px; border-radius: 8px; border: none;
+            font-weight: 700; font-size: 12.5px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 7px;
+            transition: all 0.18s; text-decoration: none;
+        }
+        .btn-primary-pro { background: var(--accent); color: white; }
+        .btn-primary-pro:hover { background: #1d4ed8; color: white; }
+        .btn-success-pro { background: var(--success); color: white; }
+        .btn-success-pro:hover { background: #059669; color: white; }
+        .btn-danger-pro { background: var(--danger); color: white; }
+        .btn-danger-pro:hover { background: #dc2626; color: white; }
+        .btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text-main); }
+        .btn-ghost:hover { background: var(--bg); }
+
+        /* ============================================================
+           BADGES / STATUS
+        ============================================================ */
+        .badge-pro {
+            display: inline-block; padding: 3px 10px;
+            border-radius: 20px; font-size: 10px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger  { background: #fee2e2; color: #991b1b; }
+        .badge-info    { background: #dbeafe; color: #1e40af; }
+        .badge-purple  { background: #ede9fe; color: #5b21b6; }
+
+        /* ============================================================
+           KEYBOARD SHORTCUT HINT BAR (fixed bottom)
+        ============================================================ */
+        .kb-bar {
+            position: fixed; bottom: 0; left: var(--sidebar-w); right: 0;
+            background: var(--sidebar-bg); border-top: 1px solid rgba(255,255,255,0.07);
+            padding: 5px 28px; display: flex; gap: 18px; align-items: center;
+            z-index: 800; flex-wrap: nowrap; overflow: hidden;
+        }
+        .kb-hint {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 10px; color: #475569; white-space: nowrap;
+        }
+        .kb-key {
+            background: #1e293b; border: 1px solid #334155;
+            color: var(--neon); font-family: var(--mono);
+            font-size: 9.5px; font-weight: 700;
+            padding: 2px 6px; border-radius: 4px;
+        }
+
+        /* ============================================================
+           UTILITIES
+        ============================================================ */
+        .text-neon    { color: var(--neon); }
+        .text-mono    { font-family: var(--mono); }
+        .fw-900       { font-weight: 900; }
+        .gap-xs       { gap: 6px; }
+        .rounded-pro  { border-radius: 10px; }
+        .separator    { height: 1px; background: var(--border); margin: 18px 0; }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+
+<!-- ================================================================
+     SIDEBAR
+================================================================ -->
+<nav class="sidebar" id="sidebar">
+    <a href="/" class="sb-brand" tabindex="-1">
+        <div class="sb-brand-icon"><i class="fas fa-pills"></i></div>
+        <div class="sb-brand-text">
+            <div class="sb-brand-name">Ahmad Wellness</div>
+            <div class="sb-brand-sub">Pharmacy ERP v11</div>
+        </div>
+    </a>
+
+    <div class="sb-scroll">
+
+        <!-- DAILY OPERATIONS -->
+        <div class="sb-group">Daily Operations</div>
+        <a href="/" class="sb-link {% block nav_dash %}{% endblock %}"><i class="fas fa-desktop"></i> Dashboard <span class="sb-shortcut">F1</span></a>
+        <a href="/billing" class="sb-link {% block nav_pos %}{% endblock %}"><i class="fas fa-cash-register"></i> Sales / POS <span class="sb-shortcut">F5</span></a>
+
+        <!-- INVENTORY -->
+        <div class="sb-group">Inventory</div>
+        <a href="/inventory" class="sb-link {% block nav_inv %}{% endblock %}"><i class="fas fa-boxes"></i> Medicines <span class="sb-shortcut">F2</span></a>
+        <a href="/new_stock_add" class="sb-link {% block nav_stock %}{% endblock %}"><i class="fas fa-plus-circle"></i> Add Stock <span class="sb-shortcut">F3</span></a>
+        <a href="/expiry_alerts" class="sb-link {% block nav_expiry %}{% endblock %}"><i class="fas fa-hourglass-end"></i> Expiry Watch</a>
+        <a href="/short_stock" class="sb-link {% block nav_short %}{% endblock %}"><i class="fas fa-sort-amount-down"></i> Short Stock</a>
+        <a href="/audit" class="sb-link {% block nav_audit %}{% endblock %}"><i class="fas fa-clipboard-check"></i> Stock Audit</a>
+
+        <!-- PURCHASING -->
+        <div class="sb-group">Purchasing</div>
+        <a href="/purchase_entry" class="sb-link {% block nav_purch %}{% endblock %}"><i class="fas fa-truck-loading"></i> Purchase Entry <span class="sb-shortcut">F4</span></a>
+        <a href="/purchase" class="sb-link {% block nav_purchlist %}{% endblock %}"><i class="fas fa-file-invoice"></i> Purchase History</a>
+        <a href="/suppliers" class="sb-link {% block nav_sup %}{% endblock %}"><i class="fas fa-industry"></i> Suppliers <span class="sb-shortcut">F7</span></a>
+
+        <!-- CUSTOMERS & SALES -->
+        <div class="sb-group">Customers</div>
+        <a href="/returns" class="sb-link {% block nav_ret %}{% endblock %}"><i class="fas fa-undo-alt"></i> Returns</a>
+        <a href="/expenses" class="sb-link {% block nav_exp %}{% endblock %}"><i class="fas fa-receipt"></i> Expenses</a>
+
+        <!-- REPORTS & ADMIN -->
+        <div class="sb-group">Reports & Admin</div>
+        <a href="/reports" class="sb-link {% block nav_rep %}{% endblock %}"><i class="fas fa-chart-bar"></i> Reports <span class="sb-shortcut">F8</span></a>
+        <a href="/export_inventory" class="sb-link"><i class="fas fa-file-csv"></i> Export CSV</a>
+        <a href="/user_management" class="sb-link {% block nav_users %}{% endblock %}"><i class="fas fa-users-cog"></i> Users <span class="sb-shortcut">F6</span></a>
+
+    </div>
+
+    <div class="sb-footer">
+        <a href="/logout" class="sb-logout" id="logoutBtn">
+            <i class="fas fa-power-off"></i> Terminate Session
+            <span class="sb-shortcut" style="margin-left:auto;">F10</span>
+        </a>
+    </div>
+</nav>
+
+<!-- ================================================================
+     MAIN AREA
+================================================================ -->
+<div class="main-area">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="topbar-ticker">
+            <marquee scrollamount="4" behavior="scroll">
+                <i class="fas fa-circle" style="color:var(--success);font-size:7px;"></i>&nbsp;
+                SYSTEM ONLINE &nbsp;|&nbsp;
+                <i class="fas fa-user"></i>&nbsp; OPERATOR: {{ session.get('user', 'UNKNOWN')|upper }}&nbsp;|&nbsp;
+                <i class="fas fa-shield-alt"></i>&nbsp; ROLE: {{ session.get('role','staff')|upper }}&nbsp;|&nbsp;
+                <i class="fas fa-database"></i>&nbsp; DB: CONNECTED &nbsp;|&nbsp;
+                PRESS F-KEYS FOR QUICK NAVIGATION &nbsp;|&nbsp;
+                {% block ticker_extra %}{% endblock %}
+            </marquee>
+        </div>
+        <div class="topbar-right">
+            <div class="tb-dot"></div>
+            <div class="tb-time" id="liveTime">--:--:--</div>
+            <div class="tb-user"><i class="fas fa-user-circle me-1"></i>{{ session.get('user','?')|upper }}</div>
+        </div>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="content-area" id="contentArea">
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div id="flashContainer">
+            {% for cat, msg in messages %}
+            <div class="alert alert-{{ 'success' if cat == 'success' else 'danger' if cat == 'danger' else 'warning' }} alert-dismissible fade show mb-3" style="border-radius:10px;border:none;font-weight:600;font-size:12.5px;">
+                <i class="fas fa-{{ 'check-circle' if cat == 'success' else 'exclamation-triangle' }} me-2"></i>{{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+    </div><!-- /content-area -->
+
+    <!-- Keyboard shortcut hint bar -->
+    <div class="kb-bar">
+        <div class="kb-hint"><span class="kb-key">F1</span> Dashboard</div>
+        <div class="kb-hint"><span class="kb-key">F2</span> Medicines</div>
+        <div class="kb-hint"><span class="kb-key">F3</span> Add Stock</div>
+        <div class="kb-hint"><span class="kb-key">F4</span> Purchase</div>
+        <div class="kb-hint"><span class="kb-key">F5</span> POS/Sale</div>
+        <div class="kb-hint"><span class="kb-key">F6</span> Users</div>
+        <div class="kb-hint"><span class="kb-key">F7</span> Suppliers</div>
+        <div class="kb-hint"><span class="kb-key">F8</span> Reports</div>
+        <div class="kb-hint"><span class="kb-key">F10</span> Logout</div>
+        {% block kb_extra %}{% endblock %}
+    </div>
+</div>
+
+<!-- ================================================================
+     SCRIPTS
+================================================================ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ── Live Clock ────────────────────────────────────────────────
+    function updateClock() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2,'0');
+        const m = String(now.getMinutes()).padStart(2,'0');
+        const s = String(now.getSeconds()).padStart(2,'0');
+        const el = document.getElementById('liveTime');
+        if (el) el.textContent = `${h}:${m}:${s}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ── Global Keyboard Navigation ────────────────────────────────
+    document.addEventListener('keydown', function(e) {
+        // Don't fire when user is typing in an input / textarea / select
+        const tag = document.activeElement.tagName.toLowerCase();
+        const isTyping = (tag === 'input' || tag === 'textarea' || tag === 'select');
+
+        switch(e.key) {
+            case 'F1':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/';
+                break;
+            case 'F2':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/inventory';
+                break;
+            case 'F3':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/new_stock_add';
+                break;
+            case 'F4':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/purchase_entry';
+                break;
+            case 'F5':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/billing';
+                break;
+            case 'F6':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/user_management';
+                break;
+            case 'F7':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/suppliers';
+                break;
+            case 'F8':
+                e.preventDefault();
+                if (!isTyping) window.location.href = '/reports';
+                break;
+            case 'F10':
+                e.preventDefault();
+                if (!isTyping) {
+                    Swal.fire({
+                        title: 'End Session?',
+                        text: 'You will be logged out.',
+                        icon: 'question',
+                        confirmButtonText: 'Logout',
+                        showCancelButton: true,
+                        confirmButtonColor: '#ef4444',
+                    }).then(r => { if (r.isConfirmed) window.location.href = '/logout'; });
+                }
+                break;
+        }
+    });
+
+    // ── Auto-dismiss flash messages after 4 s ──────────────────────
+    setTimeout(() => {
+        document.querySelectorAll('.alert').forEach(a => {
+            const bsAlert = bootstrap.Alert.getOrCreateInstance(a);
+            if (bsAlert) bsAlert.close();
+        });
+    }, 4000);
+    // ── Global CSRF Setup for Fetch ───────────────────────────────
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const originalFetch = window.fetch;
+    window.fetch = function() {
+        let [resource, config] = arguments;
+        if(config === undefined) {
+            config = {};
+        }
+        if(config.method && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(config.method.toUpperCase())) {
+            if(config.headers === undefined) {
+                config.headers = {};
+            }
+            if(config.headers instanceof Headers) {
+                config.headers.append('X-CSRFToken', csrfToken);
+            } else {
+                config.headers['X-CSRFToken'] = csrfToken;
+            }
+        }
+        return originalFetch(resource, config);
+    };
+</script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>
+

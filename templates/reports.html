@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block nav_rep %}active{% endblock %}
+
+{% block extra_css %}
+.report-kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+.period-tabs { display:flex; gap:8px; margin-bottom:20px; }
+.period-tab {
+    padding:8px 20px; border-radius:8px; border:1.5px solid var(--border);
+    font-weight:700; font-size:12px; cursor:pointer; background:white; color:var(--text-muted);
+    text-decoration:none; transition:all 0.15s;
+}
+.period-tab.active, .period-tab:hover { background:var(--accent); border-color:var(--accent); color:white; }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Reports & Analytics</div>
+        <div class="page-subtitle">Financial Overview · {{ data.period_label }}</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/export_inventory" class="btn-pro btn-ghost"><i class="fas fa-file-csv"></i> Export CSV</a>
+    </div>
+</div>
+
+<!-- Period selector -->
+<div class="period-tabs">
+    <a href="/reports?period=today"   class="period-tab {% if data.period_label == 'Today'   %}active{% endif %}">Today</a>
+    <a href="/reports?period=weekly"  class="period-tab {% if data.period_label == 'Weekly'  %}active{% endif %}">This Week</a>
+    <a href="/reports?period=monthly" class="period-tab {% if data.period_label == 'Monthly' %}active{% endif %}">This Month</a>
+    <a href="/reports?period=yearly"  class="period-tab {% if data.period_label == 'Yearly'  %}active{% endif %}">This Year</a>
+</div>
+
+<!-- KPI -->
+<div class="report-kpi">
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-icon blue"><i class="fas fa-chart-line"></i></div>
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" style="font-size:20px;">Rs. {{ "%.0f"|format(data.total_sale|float) }}</div>
+        <div class="kpi-sub">{{ data.period_label }}</div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-icon green"><i class="fas fa-coins"></i></div>
+        <div class="kpi-label">Gross Profit</div>
+        <div class="kpi-value" style="font-size:20px;">Rs. {{ "%.0f"|format(data.total_profit|float) }}</div>
+        <div class="kpi-sub">After COGS</div>
+    </div>
+    <div class="kpi-card kpi-purple">
+        <div class="kpi-icon purple"><i class="fas fa-receipt"></i></div>
+        <div class="kpi-label">Bills Generated</div>
+        <div class="kpi-value">{{ data.total_bills }}</div>
+        <div class="kpi-sub">Invoices</div>
+    </div>
+</div>
+
+<!-- Transactions table -->
+<div class="card-glass" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div class="card-title-bar" style="margin:0;border:none;padding:0;"><i class="fas fa-list text-primary me-2"></i>Sales Transactions</div>
+        <span style="font-size:11px;color:var(--text-muted);font-weight:600;">{{ recent_sales|length }} records</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table-pro">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Total</th>
+                    <th>Profit</th>
+                    <th>Payment</th>
+                    <th>Date & Time</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for sale in recent_sales %}
+            <tr>
+                <td><a href="/print_bill/{{ sale.id }}" class="text-primary fw-bold text-decoration-none">#{{ sale.id }}</a></td>
+                <td class="fw-bold">{{ sale.customer_name or 'Walk-in' }}</td>
+                <td class="text-muted">{{ sale.phone or '—' }}</td>
+                <td class="text-mono fw-bold">Rs. {{ "%.2f"|format(sale.total_amount|float) }}</td>
+                <td class="text-success fw-bold">Rs. {{ "%.2f"|format(sale.profit|float) if sale.profit else '—' }}</td>
+                <td><span class="badge-pro badge-info">{{ sale.payment_method or 'CASH' }}</span></td>
+                <td class="text-muted" style="font-size:11px;">{{ sale.sale_date }}</td>
+                <td><a href="/print_bill/{{ sale.id }}" class="btn-pro btn-ghost" style="padding:4px 10px;font-size:11px;" target="_blank"><i class="fas fa-print"></i></a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center py-5" style="color:var(--text-muted);">
+                <i class="fas fa-inbox" style="font-size:36px;opacity:0.3;display:block;margin-bottom:10px;"></i>
+                No sales records for this period.
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

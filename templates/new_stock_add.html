@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Add New Stock{% endblock %}
+{% block nav_stock %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Add New Stock</div>
+        <div class="page-subtitle">Register new medicine or restock inventory</div>
+    </div>
+    <a href="/inventory" class="btn-pro btn-ghost"><i class="fas fa-boxes"></i> View Inventory</a>
+</div>
+
+<div class="row g-4">
+    <!-- Main Form -->
+    <div class="col-lg-8">
+        <div class="card-glass">
+            <div class="card-title-bar"><i class="fas fa-plus-circle text-primary me-2"></i>Stock Details</div>
+            
+            <form action="/add_stock" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Medicine Name *</label>
+                        <input type="text" name="name" class="candela-input" required autofocus placeholder="e.g. Panadol 500mg">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Formula / Generic</label>
+                        <input type="text" name="formula" class="candela-input" placeholder="e.g. Paracetamol">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Company / Supplier</label>
+                        <select name="company_id" class="candela-input">
+                            <option value="">Select Company...</option>
+                            {% for c in companies %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="candela-label">Type</label>
+                        <select name="type_id" class="candela-input">
+                            <option value="">Select Type...</option>
+                            {% for t in types %}
+                            <option value="{{ t.id }}">{{ t.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="candela-label">Packing</label>
+                        <select name="packaging_id" class="candela-input">
+                            <option value="">Select Packing...</option>
+                            {% for p in packagings %}
+                            <option value="{{ p.id }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="candela-label">Cost / Purchase Price *</label>
+                        <input type="number" name="purchase_price_box" class="candela-input" required step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="candela-label">Sale Price *</label>
+                        <input type="number" name="price" class="candela-input" required step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="candela-label">Quantity *</label>
+                        <input type="number" name="quantity" class="candela-input" required min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="candela-label">Batch No.</label>
+                        <input type="text" name="batch_no" class="candela-input" placeholder="Batch code">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="candela-label">Expiry Date</label>
+                        <input type="date" name="expiry_date" class="candela-input" placeholder="MM/YYYY or date">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="candela-label">Rack Location</label>
+                        <input type="text" name="rack_no" class="candela-input" placeholder="e.g. A-12">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-4" style="border-top:1px solid var(--border);">
+                    <button type="reset" class="btn-pro btn-ghost">Clear Fields</button>
+                    <button type="submit" class="btn-pro btn-primary-pro" style="padding:10px 24px; font-size:14px;">
+                        <i class="fas fa-save"></i> Save Medicine
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Recently Added -->
+    <div class="col-lg-4">
+        <div class="card-glass">
+            <div class="card-title-bar"><i class="fas fa-history text-accent me-2"></i>Recently Added</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                {% for r in recents %}
+                <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div class="fw-bold text-main" style="font-size:12.5px;">{{ r.name }}</div>
+                        <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Stock: {{ r.quantity }}</div>
+                    </div>
+                    <div class="text-mono fw-bold text-success" style="font-size:12px;">Rs. {{ "%.2f"|format(r.price|float) }}</div>
+                </div>
+                {% else %}
+                <div class="text-center py-4" style="color:var(--text-muted);font-size:12px;">
+                    No recent additions today.
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div style="margin-top:20px; padding:12px; border-radius:8px; background:rgba(37,99,235,0.05); border:1px solid rgba(37,99,235,0.1);">
+                <div style="font-size:10px; font-weight:800; color:var(--accent); text-transform:uppercase; margin-bottom:5px;">Shortcut keys</div>
+                <div style="font-family:var(--mono); font-size:11px; color:var(--text-main);">
+                    <kbd style="background:white; color:var(--accent); padding:1px 5px; border-radius:3px; border:1px solid #cbd5e1;">Tab</kbd> Next field<br>
+                    <kbd style="background:white; color:var(--accent); padding:1px 5px; border-radius:3px; border:1px solid #cbd5e1;">Enter</kbd> Submit form
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

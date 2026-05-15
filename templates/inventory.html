@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block nav_inv %}active{% endblock %}
+
+{% block extra_css %}
+.inv-controls { display:flex; gap:10px; margin-bottom:18px; align-items:center; flex-wrap:wrap; }
+.filter-tabs  { display:flex; gap:6px; flex-wrap:wrap; }
+.ftab {
+    padding:6px 14px; border-radius:20px; border:1.5px solid var(--border);
+    font-size:11.5px; font-weight:700; cursor:pointer; background:white;
+    color:var(--text-muted); transition:all 0.15s; text-decoration:none;
+}
+.ftab:hover, .ftab.active { background:var(--accent); border-color:var(--accent); color:white; }
+.ftab.active-red   { background:var(--danger);  border-color:var(--danger);  color:white; }
+.ftab.active-orange{ background:var(--warning); border-color:var(--warning); color:white; }
+.search-inv { min-width:260px; }
+.inv-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+.inv-stat { background:white; border:1px solid var(--border); border-radius:10px; padding:14px 18px; display:flex; align-items:center; gap:12px; }
+.inv-stat-icon { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+.inv-stat-val { font-family:var(--mono); font-size:18px; font-weight:800; }
+.inv-stat-lbl { font-size:10px; color:var(--text-muted); font-weight:700; }
+.pagination-bar { display:flex; align-items:center; gap:8px; justify-content:center; padding:16px 0; }
+.pg-btn { padding:6px 12px; border-radius:7px; border:1.5px solid var(--border); background:white; font-weight:700; font-size:12px; cursor:pointer; transition:all 0.15s; }
+.pg-btn:hover { border-color:var(--accent); color:var(--accent); }
+.pg-btn.active { background:var(--accent); color:white; border-color:var(--accent); }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Medicine Inventory</div>
+        <div class="page-subtitle">Stock Management · <span id="statTotal">{{ total_count }}</span> SKUs · Rs.<span id="statVal">{{ "%.0f"|format(total_value|float) }}</span> Value</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/export_inventory" class="btn-pro btn-ghost"><i class="fas fa-file-csv"></i> Export CSV</a>
+        <a href="/new_stock_add"   class="btn-pro btn-primary-pro"><i class="fas fa-plus"></i> Add Medicine</a>
+    </div>
+</div>
+
+<!-- Stats row -->
+<div class="inv-stats">
+    <div class="inv-stat">
+        <div class="inv-stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="fas fa-pills"></i></div>
+        <div>
+            <div class="inv-stat-val" id="liveSKUs">{{ total_count }}</div>
+            <div class="inv-stat-lbl">Total SKUs</div>
+        </div>
+    </div>
+    <div class="inv-stat">
+        <div class="inv-stat-icon" style="background:#fef3c7;color:#f59e0b;"><i class="fas fa-exclamation-triangle"></i></div>
+        <div>
+            <div class="inv-stat-val text-warning" id="liveLS">{{ low_stock_count }}</div>
+            <div class="inv-stat-lbl">Low Stock</div>
+        </div>
+    </div>
+    <div class="inv-stat">
+        <div class="inv-stat-icon" style="background:#d1fae5;color:#10b981;"><i class="fas fa-rupee-sign"></i></div>
+        <div>
+            <div class="inv-stat-val text-success" style="font-size:15px;" id="liveVal">Rs. {{ "%.0f"|format(total_value|float) }}</div>
+            <div class="inv-stat-lbl">Total Inventory Value</div>
+        </div>
+    </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="inv-controls">
+    <div class="search-inv" style="position:relative;">
+        <i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;"></i>
+        <input type="text" id="invSearch" class="candela-input" style="padding-left:36px;" placeholder="Search medicine name or formula... (Alt+F)">
+    </div>
+    <div class="filter-tabs">
+        <button class="ftab active"         id="tab-all"   onclick="setFilter('all',this)">All</button>
+        <button class="ftab"                id="tab-low"   onclick="setFilter('low',this)">⚠ Low Stock</button>
+        <button class="ftab"                id="tab-out"   onclick="setFilter('out',this)">🚫 Out of Stock</button>
+        <button class="ftab"                id="tab-expired" onclick="setFilter('expired',this)">⏰ Expired</button>
+        <button class="ftab"                id="tab-ph"    onclick="setFilter('price_high',this)">Price ↑</button>
+        <button class="ftab"                id="tab-pl"    onclick="setFilter('price_low',this)">Price ↓</button>
+    </div>
+    <div style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:600;" id="resultInfo"></div>
+</div>
+
+<!-- Table -->
+<div class="card-glass" style="padding:0;overflow:hidden;">
+    <div class="table-responsive">
+        <table class="table-pro" style="min-width:800px;">
+            <thead>
+                <tr>
+                    <th style="width:35%">Medicine</th>
+                    <th>Batch / Expiry</th>
+                    <th>Rack / Pack</th>
+                    <th>Price</th>
+                    <th class="text-center">Stock</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody">
+                <tr><td colspan="6" class="text-center py-5"><i class="fas fa-spinner fa-spin me-2"></i> Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+<div class="pagination-bar" id="paginationBar"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentFilter = 'all';
+let currentPage   = 1;
+let debTimer      = null;
+
+function setFilter(f, el) {
+    currentFilter = f; currentPage = 1;
+    document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+    if (el) el.classList.add('active');
+    loadInventory();
+}
+
+function loadInventory() {
+    const q   = document.getElementById('invSearch').value.trim();
+    const url = `/filter_inventory?q=${encodeURIComponent(q)}&type=${currentFilter}&page=${currentPage}`;
+
+    document.getElementById('inventoryBody').innerHTML =
+        '<tr><td colspan="6" class="text-center py-4" style="color:var(--text-muted);"><i class="fas fa-spinner fa-spin me-2"></i>Loading...</td></tr>';
+
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('inventoryBody').innerHTML = data.html;
+            buildPagination(data.pages, data.current, data.total_items);
+            document.getElementById('resultInfo').textContent = data.total_items + ' results';
+            if (data.stats) {
+                document.getElementById('liveSKUs').textContent = data.stats.total_skus;
+                document.getElementById('liveLS').textContent   = data.stats.low_stock;
+                document.getElementById('liveVal').textContent  = 'Rs. ' + data.stats.total_val;
+            }
+            // Bind delete buttons
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.id;
+                    confirmDelete(id);
+                });
+            });
+        })
+        .catch(() => {
+            document.getElementById('inventoryBody').innerHTML =
+                '<tr><td colspan="6" class="text-center py-4 text-danger"><i class="fas fa-exclamation-triangle me-2"></i> Error loading data.</td></tr>';
+        });
+}
+
+function buildPagination(totalPages, currentPg, totalItems) {
+    if (totalPages <= 1) { document.getElementById('paginationBar').innerHTML = ''; return; }
+    const bar  = document.getElementById('paginationBar');
+    let html   = `<span style="font-size:11px;color:var(--text-muted);font-weight:600;">${totalItems} items</span>`;
+    const start = Math.max(1, currentPg - 3), end = Math.min(totalPages, currentPg + 3);
+    if (start > 1) html += `<button class="pg-btn" onclick="goPage(1)">«</button>`;
+    for (let p = start; p <= end; p++) {
+        html += `<button class="pg-btn ${p===currentPg?'active':''}" onclick="goPage(${p})">${p}</button>`;
+    }
+    if (end < totalPages) html += `<button class="pg-btn" onclick="goPage(${totalPages})">»</button>`;
+    bar.innerHTML = html;
+}
+
+function goPage(pg) { currentPage = pg; loadInventory(); }
+
+document.getElementById('invSearch').addEventListener('input', () => {
+    clearTimeout(debTimer);
+    currentPage = 1;
+    debTimer = setTimeout(loadInventory, 300);
+});
+
+// Delete confirmation
+function confirmDelete(id) {
+    Swal.fire({
+        title: 'Delete Medicine?',
+        text: 'This action cannot be undone.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Delete',
+        confirmButtonColor: '#ef4444',
+    }).then(r => {
+        if (r.isConfirmed) {
+            const form = document.createElement('form');
+            form.method = 'POST'; form.action = `/delete_medicine/${id}`;
+            document.body.appendChild(form); form.submit();
+        }
+    });
+}
+
+// Keyboard shortcut: Alt+F → focus search
+document.addEventListener('keydown', e => {
+    if (e.altKey && e.key === 'f') { e.preventDefault(); document.getElementById('invSearch').focus(); }
+    if (e.key === 'Insert') { e.preventDefault(); window.location.href = '/new_stock_add'; }
+});
+
+loadInventory();
+</script>
+{% endblock %}

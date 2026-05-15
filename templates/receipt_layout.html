@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: monospace; width: 80mm; margin: auto; padding: 10px; }
+        .text-center { text-align: center; }
+        .border-top { border-top: 1px dashed black; padding-top: 5px; }
+        table { width: 100%; font-size: 12px; }
+        .btn-print { background: #007bff; color: white; padding: 10px; display: block; text-align: center; text-decoration: none; margin-bottom: 20px; }
+        @media print { .btn-print { display: none; } }
+    </style>
+</head>
+<body>
+    <a href="/billing" class="btn-print">← Back to POS</a>
+    <div class="text-center">
+        <h2 style="margin:0;">AHMAD PHARMACY</h2>
+        <p>Main Market, Lahore<br>Ph: 0300-1234567</p>
+    </div>
+    <div class="border-top">
+        <p>Date: {{ datetime }} <br> Bill #: {{ items[0].id if items else '0' }}</p>
+    </div>
+    <table>
+        <thead>
+            <tr class="border-top"><th>Item</th><th>Qty</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr><td>{{ item.medicine_name }}</td><td>{{ item.quantity }}</td><td>{{ item.total_amount }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="border-top text-center">
+        <h3 style="margin-top:10px;">GRAND TOTAL: Rs. {{ total }}</h3>
+        <p>*** Thank You! Get Well Soon ***</p>
+    </div>
+    <script>window.print();</script>
+</body>
+</html>

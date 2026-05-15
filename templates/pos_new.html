@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ahmad Pharmacy - POS Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --font-main: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-main); background-color: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 0.75rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-md); z-index: 100; }
+        .pharmacy-name { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 0.75rem; }
+        .pharmacy-name i { color: var(--primary); }
+
+        .header-actions { display: flex; gap: 0.75rem; }
+        .header-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 0.4rem 0.75rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+        .header-btn:hover { background: rgba(255,255,255,0.15); }
+
+        .top-info-bar { background: white; padding: 0.75rem 2rem; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+        .info-field label { font-size: 0.65rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 0.25rem; }
+        .info-field input { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; background: #f8fafc; }
+
+        .product-entry { background: white; padding: 0.75rem 2rem; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 140px 1fr 100px 80px 80px 80px 120px; gap: 0.75rem; align-items: end; position: relative; }
+        .entry-field { position: relative; }
+        .entry-field label { font-size: 0.65rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem; display: block; }
+        .entry-field input { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; }
+        .entry-field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+
+        .suggestions-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 0 0 8px 8px; box-shadow: var(--shadow-md); max-height: 250px; overflow-y: auto; z-index: 1000; display: none; }
+        .suggestion-item { padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
+        .suggestion-item:hover { background: #f8fafc; }
+        .suggestion-name { font-weight: 600; font-size: 0.85rem; }
+        .suggestion-meta { font-size: 0.75rem; color: var(--text-muted); }
+
+        .btn-add-item { background: var(--primary); color: white; border: none; height: 38px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-add-item:hover { background: var(--primary-hover); }
+
+        main { flex: 1; display: grid; grid-template-columns: 1fr 340px; overflow: hidden; }
+        .grid-section { padding: 1rem; overflow-y: auto; }
+        .table-container { background: white; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-sm); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        thead th { text-align: left; padding: 0.75rem 1rem; background: #f8fafc; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        tbody td { padding: 0.5rem 1rem; border-bottom: 1px solid #f8fafc; vertical-align: middle; }
+        .row-total { font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
+        .btn-delete { color: var(--danger); background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6; transition: 0.2s; }
+        .btn-delete:hover { opacity: 1; color: var(--danger); }
+
+        .totals-panel { background: white; border-left: 1px solid var(--border); padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+        .total-item { display: flex; justify-content: space-between; align-items: center; }
+        .total-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+        .total-value { font-weight: 700; font-family: var(--font-mono); font-size: 1rem; }
+        .net-total { margin-top: auto; background: #f8fafc; padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); text-align: right; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+        .net-total .total-label { font-size: 0.75rem; color: var(--primary); letter-spacing: 0.1em; }
+        .net-total .total-value { font-size: 2.5rem; color: var(--text-main); display: block; margin-top: 0.25rem; font-weight: 900; }
+
+        .payment-section { background: white; padding: 1rem 2rem; border-top: 1px solid var(--border); display: grid; grid-template-columns: 220px 220px 1fr 400px; gap: 1.5rem; align-items: center; }
+        .pay-field input { width: 100%; padding: 0.75rem; border: 2px solid var(--border); border-radius: 10px; font-size: 1.5rem; font-weight: 800; font-family: var(--font-mono); text-align: center; }
+        .pay-field input:focus { outline: none; border-color: var(--primary); }
+        .pay-field.change input { background: #fff1f2; color: var(--danger); border-color: #fecaca; }
+        
+        .action-btns { display: flex; gap: 1rem; }
+        .btn-action { flex: 1; padding: 1rem; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem; transition: all 0.2s; font-size: 0.95rem; }
+        .btn-save { background: var(--success); color: white; box-shadow: 0 4px 6px -1px rgba(16,185,129,0.2); }
+        .btn-save:hover { background: #059669; transform: translateY(-2px); box-shadow: 0 8px 12px -3px rgba(16,185,129,0.3); }
+        .btn-hold { background: white; border: 2px solid var(--warning); color: var(--warning); }
+        .btn-hold:hover { background: var(--warning); color: white; }
+
+        .table-input { width: 100%; border: 1px solid transparent; background: transparent; padding: 4px 6px; border-radius: 6px; font-family: inherit; font-size: inherit; font-weight: 500; transition: 0.2s; }
+        .table-input:hover { border-color: var(--border); background: #f8fafc; }
+        .table-input:focus { outline: none; border-color: var(--primary); background: white; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
+        .num-input { text-align: right; font-family: var(--font-mono); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="pharmacy-name"><i class="fas fa-prescription-bottle-alt"></i> AHMAD PHARMACY</div>
+        <div class="header-actions">
+            <button class="header-btn" onclick="showHoldModal()"><i class="fas fa-clipboard-list"></i> Held Bills</button>
+            <button class="header-btn" onclick="window.location='/inventory'"><i class="fas fa-boxes"></i> Stock</button>
+            <button class="header-btn" onclick="window.location='/logout'"><i class="fas fa-power-off"></i></button>
+        </div>
+    </header>
+
+    <div class="top-info-bar">
+        <div class="info-field"><label>Salesperson</label><input type="text" value="System Admin" readonly></div>
+        <div class="info-field"><label>Customer Name</label><input type="text" placeholder="Walk-in Customer" id="cust-name"></div>
+        <div class="info-field"><label>Customer Phone</label><input type="text" placeholder="Phone Number" id="cust-phone"></div>
+        <div class="info-field"><label>Date & Time</label><input type="text" id="dt-field" readonly style="color:var(--text-muted)"></div>
+    </div>
+
+    <div class="product-entry">
+        <div class="entry-field"><label>Code</label><input type="text" id="ent-code" placeholder="Barcode..."></div>
+        <div class="entry-field">
+            <label>Product Name</label>
+            <input type="text" id="ent-name" placeholder="Search..." autocomplete="off">
+            <div id="drop-search" class="suggestions-dropdown"></div>
+        </div>
+        <div class="entry-field"><label>Rate</label><input type="number" id="ent-rate" step="0.01"></div>
+        <div class="entry-field"><label>Qty</label><input type="number" id="ent-qty" value="1" min="1"></div>
+        <div class="entry-field"><label>Disc %</label><input type="number" id="ent-disc" value="0" min="0" max="100"></div>
+        <div class="entry-field"><label>Margin %</label><input type="number" id="ent-margin" readonly style="background:#f1f5f9"></div>
+        <button class="btn-add-item" id="btn-add-row" title="shortcut: Enter"><i class="fas fa-plus"></i> ADD ITEM</button>
+    </div>
+
+    <main>
+        <div class="grid-section">
+            <div class="table-container">
+                <table id="cart-table">
+                    <thead>
+                        <tr><th style="width:40px">#</th><th style="width:140px">Code</th><th>Product Name</th><th style="width:110px">Rate</th><th style="width:90px">Qty</th><th style="width:90px">Disc%</th><th style="width:130px">Total</th><th style="width:50px"></th></tr>
+                    </thead>
+                    <tbody>
+                        <!-- Items rendered here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="totals-panel">
+            <div class="total-item"><span class="total-label">Gross Total</span><span class="total-value" id="gross-val">0.00</span></div>
+            <div class="total-item"><span class="total-label">Global Discount</span><span class="total-value">0.00</span></div>
+            <div class="total-item"><span class="total-label">Sales Tax (0%)</span><span class="total-value">0.00</span></div>
+            <div class="net-total"><span class="total-label">NET PAYABLE AMOUNT</span><span class="total-value" id="net-val">0.00</span></div>
+        </div>
+    </main>
+
+    <section class="payment-section">
+        <div class="pay-field"><label>Cash Received</label><input type="number" id="cash-in" placeholder="0.00" step="0.01"></div>
+        <div class="pay-field change"><label>Change Due</label><input type="text" id="change-out" readonly value="0.00"></div>
+        <div></div>
+        <div class="action-btns">
+            <button class="btn-action btn-hold" onclick="holdCurrentSale()"><i class="fas fa-pause-circle"></i> HOLD BILL</button>
+            <button class="btn-action btn-save" onclick="saveSale()"><i class="fas fa-check-double"></i> SAVE & PRINT</button>
+        </div>
+    </section>
+
+    <script>
+        let cart = [];
+        let curMed = null;
+
+        // Clock
+        function tick() {
+            const n = new Date();
+            document.getElementById('dt-field').value = n.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) + ' ' + n.toLocaleTimeString();
+        }
+        tick(); setInterval(tick, 1000);
+
+        // Search Autocomplete
+        const sInput = document.getElementById('ent-name');
+        const sDrop = document.getElementById('drop-search');
+        let deb;
+
+        sInput.oninput = () => {
+            clearTimeout(deb);
+            const q = sInput.value.trim();
+            if(q.length < 1) { sDrop.style.display='none'; return; }
+            deb = setTimeout(async () => {
+                const r = await fetch(`/search_medicine_live?q=${encodeURIComponent(q)}`);
+                const data = await r.json();
+                renderSugs(data);
+            }, 150);
+        };
+
+        function renderSugs(items) {
+            if(!items.length) { sDrop.style.display='none'; return; }
+            sDrop.innerHTML = items.map(m => `
+                <div class="suggestion-item" onclick='selectMed(${JSON.stringify(m).replace(/'/g, "&apos;")})'>
+                    <div>
+                        <div class="suggestion-name">${m.name}</div>
+                        <div class="suggestion-meta">${m.batch_no || 'No Batch'} | Stock: ${m.quantity}</div>
+                    </div>
+                    <div class="suggestion-name" style="color:var(--primary)">Rs.${m.price}</div>
+                </div>
+            `).join('');
+            sDrop.style.display = 'block';
+        }
+
+        function selectMed(m) {
+            curMed = m;
+            document.getElementById('ent-code').value = m.code || m.id;
+            sInput.value = m.name;
+            document.getElementById('ent-rate').value = m.price;
+            document.getElementById('ent-qty').value = 1;
+            document.getElementById('ent-qty').focus();
+            sDrop.style.display = 'none';
+        }
+
+        // Cart Actions
+        document.getElementById('btn-add-row').onclick = () => {
+            if(!curMed && !sInput.value) return;
+            const code = document.getElementById('ent-code').value;
+            const name = sInput.value;
+            const rate = parseFloat(document.getElementById('ent-rate').value) || 0;
+            const qty = parseFloat(document.getElementById('ent-qty').value) || 1;
+            const disc = parseFloat(document.getElementById('ent-disc').value) || 0;
+
+            const existing = cart.find(i => i.code === code && i.name === name);
+            if(existing) {
+                existing.qty += qty;
+            } else {
+                cart.push({
+                    id: curMed ? curMed.id : Date.now(),
+                    code, name, rate, qty, disc
+                });
+            }
+            resetEntry();
+            renderCart();
+        };
+
+        function resetEntry() {
+            curMed = null;
+            document.getElementById('ent-code').value = '';
+            sInput.value = '';
+            document.getElementById('ent-rate').value = '';
+            document.getElementById('ent-qty').value = '1';
+            document.getElementById('ent-disc').value = '0';
+            document.getElementById('ent-code').focus();
+        }
+
+        function renderCart() {
+            const tbody = document.querySelector('#cart-table tbody');
+            if(cart.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:3rem">No items in cart</td></tr>';
+                calcTotals();
+                return;
+            }
+            tbody.innerHTML = cart.map((item, i) => {
+                const total = (item.rate * item.qty) * (1 - item.disc/100);
+                return `
+                <tr>
+                    <td style="color:var(--text-muted);font-size:0.75rem">${i+1}</td>
+                    <td><input type="text" class="table-input" value="${item.code}" onchange="updateRow(${i}, 'code', this.value)"></td>
+                    <td><input type="text" class="table-input" value="${item.name}" onchange="updateRow(${i}, 'name', this.value)"></td>
+                    <td><input type="number" class="table-input num-input" value="${item.rate}" onchange="updateRow(${i}, 'rate', this.value)"></td>
+                    <td><input type="number" class="table-input num-input" value="${item.qty}" onchange="updateRow(${i}, 'qty', this.value)"></td>
+                    <td><input type="number" class="table-input num-input" value="${item.disc}" onchange="updateRow(${i}, 'disc', this.value)"></td>
+                    <td class="row-total">${total.toFixed(2)}</td>
+                    <td><button class="btn-delete" onclick="removeItem(${i})"><i class="fas fa-trash-alt"></i></button></td>
+                </tr>
+            `}).join('');
+            calcTotals();
+        }
+
+        function updateRow(i, field, val) {
+            if(field === 'rate' || field === 'qty' || field === 'disc') cart[i][field] = parseFloat(val) || 0;
+            else cart[i][field] = val;
+            renderCart();
+        }
+
+        function calcTotals() {
+            let gross = 0;
+            cart.forEach(item => {
+                gross += (item.rate * item.qty) * (1 - item.disc/100);
+            });
+            document.getElementById('gross-val').textContent = gross.toFixed(2);
+            document.getElementById('net-val').textContent = gross.toFixed(2);
+            
+            const cash = parseFloat(document.getElementById('cash-in').value) || 0;
+            const change = cash - gross;
+            document.getElementById('change-out').value = (cash > 0 && change >= 0) ? change.toFixed(2) : "0.00";
+        }
+
+        document.getElementById('cash-in').oninput = calcTotals;
+
+        function removeItem(i) { cart.splice(i,1); renderCart(); }
+
+        // Backend Integration
+        async function saveSale() {
+            if(!cart.length) { Swal.fire('Error', 'Add items to cart first', 'error'); return; }
+            const payload = {
+                cart: cart,
+                customer_name: document.getElementById('cust-name').value || 'Walk-in',
+                customer_phone: document.getElementById('cust-phone').value,
+                payment_mode: 'Cash',
+                gst_percent: 0,
+                discount_amount: 0,
+                amount_paid: parseFloat(document.getElementById('cash-in').value) || 0
+            };
+            
+            Swal.showLoading();
+            try {
+                const r = await fetch('/complete_sale', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const res = await r.json();
+                if(res.status === 'success') {
+                    Swal.fire({icon:'success', title:'Success', text:'Sale Completed!', timer:1500, showConfirmButton:false}).then(() => {
+                        window.open('/print_bill/' + res.sale_id, '_blank');
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', res.message || 'Error processing sale', 'error');
+                }
+            } catch(e) {
+                Swal.fire('Error', 'Server connection failed', 'error');
+            }
+        }
+
+        async function holdCurrentSale() {
+            if(!cart.length) return;
+            const payload = {
+                cart: cart,
+                customer_name: document.getElementById('cust-name').value || 'Walk-in',
+                customer_phone: document.getElementById('cust-phone').value
+            };
+            const r = await fetch('/hold_sale', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const res = await r.json();
+            if(res.status === 'success') {
+                Swal.fire({icon:'info', title:'Bill Held', text:'Saved to database', timer:1500, showConfirmButton:false}).then(() => location.reload());
+            }
+        }
+
+        async function showHoldModal() {
+            const r = await fetch('/get_held_sales');
+            const data = await r.json();
+            if(!data.length) { Swal.fire('Information', 'No held bills found', 'info'); return; }
+            
+            let html = '<div style="text-align:left; max-height:400px; overflow-y:auto">';
+            data.forEach(h => {
+                html += `<div style="padding:12px; border-bottom:1px solid #f1f5f9; cursor:pointer; transition:0.2s" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='none'" onclick="resumeSale(${h.id})">
+                    <div style="display:flex; justify-content:space-between; align-items:center">
+                        <strong>${h.customer_name}</strong>
+                        <span style="font-size:0.7rem; color:var(--text-muted)">ID: ${h.id}</span>
+                    </div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem">
+                        <i class="fas fa-clock me-1"></i> ${new Date(h.held_date).toLocaleString()}
+                        ${h.phone ? ` | <i class="fas fa-phone ms-1"></i> ${h.phone}` : ''}
+                    </div>
+                </div>`;
+            });
+            html += '</div>';
+            
+            Swal.fire({
+                title: 'Held Transactions',
+                html: html,
+                showConfirmButton: false,
+                width: '500px'
+            });
+        }
+
+        window.resumeSale = async (id) => {
+            Swal.close();
+            const r = await fetch('/resume_sale/' + id);
+            const res = await r.json();
+            if(res.status === 'success') {
+                cart = res.items.map(i => ({
+                    id: i.medicine_id,
+                    code: i.code || i.medicine_id,
+                    name: i.name,
+                    rate: parseFloat(i.price),
+                    qty: i.quantity,
+                    disc: parseFloat(i.discount)
+                }));
+                document.getElementById('cust-name').value = res.customer_name;
+                document.getElementById('cust-phone').value = res.customer_phone;
+                renderCart();
+            }
+        }
+
+        // Global Keybindings
+        window.onkeydown = (e) => {
+            if(e.key === 'F10') { e.preventDefault(); saveSale(); }
+            if(e.key === 'F9') { e.preventDefault(); holdCurrentSale(); }
+            if(e.key === 'Escape') { sDrop.style.display = 'none'; }
+        };
+    </script>
+</body>
+</html>
+

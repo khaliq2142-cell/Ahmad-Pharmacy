@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Returns{% endblock %}
+{% block nav_ret %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Sales Returns</div>
+        <div class="page-subtitle">Process customer returned medicines</div>
+    </div>
+    <button class="btn-pro btn-primary-pro" onclick="document.getElementById('returnModal').style.display='flex'">
+        <i class="fas fa-undo"></i> New Process Return
+    </button>
+</div>
+
+<!-- Summaries -->
+<div class="report-kpi" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+    <div class="card-glass" style="display:flex;align-items:center;gap:16px;padding:24px;">
+        <div style="background:#fee2e2;color:#ef4444;width:52px;height:52px;border-radius:14px;display:flex;center;align-items:center;justify-content:center;font-size:24px;">
+            <i class="fas fa-undo"></i>
+        </div>
+        <div>
+            <div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Total Returns</div>
+            <div style="font-family:var(--mono);font-size:28px;font-weight:900;color:var(--text-main);">{{ returns|length }}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Recorded entries</div>
+        </div>
+    </div>
+    <div class="card-glass" style="display:flex;align-items:center;gap:16px;padding:24px;">
+        <div style="background:#fef3c7;color:#f59e0b;width:52px;height:52px;border-radius:14px;display:flex;center;align-items:center;justify-content:center;font-size:24px;">
+            <i class="fas fa-coins"></i>
+        </div>
+        <div>
+            <div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Refund Value</div>
+            <div style="font-family:var(--mono);font-size:28px;font-weight:900;color:var(--text-main);">
+                Rs. {{ "%.2f"|format(returns|sum(attribute='refund_amount')|float) }}
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Total cash refunded</div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card-glass" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+        <div class="card-title-bar" style="margin:0;border:none;padding:0;"><i class="fas fa-list text-primary me-2"></i>Return Records</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table-pro">
+            <thead>
+                <tr>
+                    <th>Return ID</th>
+                    <th>Ref Invoice #</th>
+                    <th>Medicine</th>
+                    <th>Qty</th>
+                    <th>Refund Amount</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in returns %}
+            <tr>
+                <td class="text-mono fw-bold text-muted">RET-{{ r.id }}</td>
+                <td class="text-mono fw-bold text-primary">#{{ r.sale_id or '—' }}</td>
+                <td class="fw-bold">{{ r.medicine_name }}</td>
+                <td class="text-mono fw-bold text-danger">{{ r.quantity }}</td>
+                <td class="text-mono fw-bold text-warning">Rs. {{ "%.2f"|format(r.refund_amount|float) }}</td>
+                <td class="text-muted" style="font-size:11px;">{{ r.return_date }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center py-5" style="color:var(--text-muted);">
+                <i class="fas fa-box-open" style="font-size:36px;opacity:0.2;display:block;margin-bottom:10px;"></i>
+                No return records found.
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Process Return Modal -->
+<div id="returnModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:white;border-radius:16px;padding:32px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div style="font-size:18px;font-weight:900;margin-bottom:20px;color:var(--danger);">
+            <i class="fas fa-exclamation-triangle me-2"></i>Process Return
+        </div>
+        
+        <form action="/process_return_entry" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div style="margin-bottom:16px;">
+                <label class="candela-label">Search Medicine *</label>
+                <div style="position:relative;">
+                    <input type="text" id="medSearch" class="candela-input" placeholder="Type medicine name..." required autocomplete="off">
+                    <input type="hidden" name="medicine_id" id="medId" required>
+                    <div id="medDrop" style="position:absolute;top:100%;left:0;right:0;background:white;border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;z-index:100;display:none;max-height:180px;overflow-y:auto;box-shadow:0 10px 15px rgba(0,0,0,0.1);"></div>
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-16" style="margin-bottom:16px;">
+                <div class="col-md-6">
+                    <label class="candela-label">Return Qty *</label>
+                    <input type="number" name="quantity" id="retQty" class="candela-input" required min="1" value="1">
+                </div>
+                <div class="col-md-6">
+                    <label class="candela-label">Refund Price (each) *</label>
+                    <input type="number" name="price" id="retPrice" class="candela-input" required step="0.01" value="0.00">
+                </div>
+            </div>
+            
+            <div style="margin-bottom:24px;">
+                <label class="candela-label">Reference Invoice # (Optional)</label>
+                <input type="number" name="sale_id" class="candela-input" placeholder="e.g. 1042">
+            </div>
+            
+            <div style="background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:8px;margin-bottom:24px;text-align:center;">
+                <div style="font-size:11px;font-weight:800;color:#991b1b;text-transform:uppercase;margin-bottom:4px;">Total Refund</div>
+                <div style="font-family:var(--mono);font-size:24px;font-weight:900;color:#dc2626;" id="totalRefund">Rs. 0.00</div>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-pro btn-danger-pro" style="flex:1;justify-content:center;padding:12px;">
+                    <i class="fas fa-undo"></i> Confirm Return
+                </button>
+                <button type="button" class="btn-pro btn-ghost" onclick="document.getElementById('returnModal').style.display='none'">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.sug-row { padding:10px 12px; border-bottom:1px solid var(--border); cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+.sug-row:hover { background:var(--bg); }
+.sname { font-size:12px; font-weight:700; color:var(--text-main); }
+.sprice{ font-family:var(--mono); font-size:11px; color:var(--success); font-weight:800; }
+</style>
+
+<script>
+    const sInput = document.getElementById('medSearch');
+    const sDrop  = document.getElementById('medDrop');
+    const medId  = document.getElementById('medId');
+    const rQty   = document.getElementById('retQty');
+    const rPri   = document.getElementById('retPrice');
+    const tRef   = document.getElementById('totalRefund');
+    let timer    = null;
+
+    sInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = sInput.value.trim();
+        if(q.length < 1) { sDrop.style.display='none'; return; }
+        
+        timer = setTimeout(() => {
+            fetch(`/search_medicine_live?q=${encodeURIComponent(q)}`)
+            .then(r => r.json())
+            .then(d => {
+                if(!d.length){ sDrop.style.display='none'; return; }
+                sDrop.innerHTML = d.map(m => `
+                    <div class="sug-row" data-id="${m.id}" data-name="${m.name}" data-price="${m.price}">
+                        <div class="sname">${m.name} <span style="font-size:10px;color:gray;font-weight:500;">(Stock: ${m.quantity})</span></div>
+                        <div class="sprice">Rs.${m.price}</div>
+                    </div>
+                `).join('');
+                sDrop.style.display='block';
+            });
+        }, 250);
+    });
+
+    sDrop.addEventListener('click', e => {
+        const row = e.target.closest('.sug-row');
+        if(row) {
+            medId.value  = row.dataset.id;
+            sInput.value = row.dataset.name;
+            rPri.value   = row.dataset.price;
+            sDrop.style.display = 'none';
+            calcRef();
+        }
+    });
+
+    document.addEventListener('click', e=> { if(e.target !== sInput) sDrop.style.display='none'; });
+
+    function calcRef() {
+        const q = parseFloat(rQty.value) || 0;
+        const p = parseFloat(rPri.value) || 0;
+        tRef.textContent = 'Rs. ' + (q*p).toFixed(2);
+    }
+    rQty.addEventListener('input', calcRef);
+    rPri.addEventListener('input', calcRef);
+</script>
+{% endblock %}

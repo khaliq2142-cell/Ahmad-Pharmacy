@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block nav_exp %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Expense Ledger</div>
+        <div class="page-subtitle">Track daily operational expenses</div>
+    </div>
+    <button class="btn-pro btn-primary-pro" onclick="document.getElementById('addExpModal').style.display='flex'">
+        <i class="fas fa-plus"></i> Add Expense
+    </button>
+</div>
+
+<div class="card-glass" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+        <div class="card-title-bar" style="margin:0;border:none;padding:0;"><i class="fas fa-receipt text-danger me-2"></i>Expense Records</div>
+    </div>
+    <table class="table-pro">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for e in expenses %}
+        <tr>
+            <td class="text-muted text-mono">{{ e.id }}</td>
+            <td class="fw-bold">{{ e.title }}</td>
+            <td><span class="badge-pro badge-info">{{ e.category }}</span></td>
+            <td class="text-mono fw-bold text-danger">Rs. {{ "%.2f"|format(e.amount|float) }}</td>
+            <td class="text-muted" style="font-size:11px;">{{ e.date }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center py-5" style="color:var(--text-muted);">No expenses recorded.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Expense Modal -->
+<div id="addExpModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:white;border-radius:16px;padding:32px;width:400px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div style="font-size:18px;font-weight:900;margin-bottom:20px;color:var(--text-main);">
+            <i class="fas fa-receipt me-2 text-danger"></i>Add Expense
+        </div>
+        <form action="/add_expense" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div style="margin-bottom:12px;">
+                <label class="candela-label">Title *</label>
+                <input type="text" name="title" class="candela-input" required placeholder="e.g. Electricity Bill">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label class="candela-label">Amount (Rs.) *</label>
+                <input type="number" name="amount" class="candela-input" required placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div style="margin-bottom:20px;">
+                <label class="candela-label">Category</label>
+                <select name="category" class="candela-input">
+                    <option>Utilities</option>
+                    <option>Rent</option>
+                    <option>Salaries</option>
+                    <option>Supplies</option>
+                    <option>Maintenance</option>
+                    <option>Transport</option>
+                    <option>Other</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-pro btn-primary-pro" style="flex:1;justify-content:center;">
+                    <i class="fas fa-check"></i> Save Expense
+                </button>
+                <button type="button" class="btn-pro btn-ghost" onclick="document.getElementById('addExpModal').style.display='none'">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

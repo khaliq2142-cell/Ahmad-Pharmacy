@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings | Ahmad Wellness</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --sidebar-bg: #0d1b3e;
+            --active-blue: #007bff;
+            --bg-light: #f4f7fe;
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        body { background-color: var(--bg-light); font-family: 'Poppins', sans-serif; color: #333; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: 260px; height: 100vh; background: var(--sidebar-bg); position: fixed; z-index: 1000; overflow-y: auto; }
+        .sidebar-brand { padding: 25px 20px; font-size: 22px; font-weight: 700; color: white; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-link { color: rgba(255,255,255,0.6); padding: 14px 25px; display: flex; align-items: center; text-decoration: none; border-left: 4px solid transparent; outline: none; }
+        .nav-link:focus, .nav-link.active { color: white; background: rgba(255,255,255,0.05); border-left: 4px solid var(--active-blue); }
+
+        .main-content { margin-left: 260px; padding: 30px; }
+
+        /* --- SETTINGS CARDS --- */
+        .settings-card { background: white; border-radius: 20px; padding: 25px; box-shadow: var(--card-shadow); border: none; margin-bottom: 25px; }
+        .section-title { font-size: 16px; font-weight: 700; color: var(--sidebar-bg); margin-bottom: 20px; border-bottom: 2px solid #f4f7fe; padding-bottom: 10px; }
+
+        .kb-input { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 12px; font-weight: 500; transition: all 0.2s; width: 100%; outline: none; }
+        .kb-input:focus { border-color: var(--active-blue); background: white; box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.1); transform: translateY(-2px); }
+
+        .btn-save { background: var(--sidebar-bg); color: white; border: none; border-radius: 12px; padding: 12px 25px; font-weight: 600; transition: 0.2s; }
+        .btn-save:focus { background: var(--active-blue); transform: scale(1.05); outline: none; }
+
+        .kb-element { outline: none !important; }
+        .kbd-guide { position: fixed; bottom: 20px; right: 20px; background: #0d1b3e; color: white; padding: 8px 15px; border-radius: 12px; font-size: 11px; }
+        .key-hint { background: #334155; padding: 1px 5px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-hand-holding-medical text-info me-2"></i>
+            <span>Ahmad <span class="text-info">Wellness</span></span>
+        </div>
+        <div class="nav-menu mt-3">
+            <a href="/" class="nav-link kb-element" tabindex="1"><i class="fas fa-home"></i> <span>Dashboard</span></a>
+            <a href="/inventory" class="nav-link kb-element" tabindex="1"><i class="fas fa-box"></i> <span>Inventory Stock</span></a>
+            <a href="/purchase" class="nav-link kb-element" tabindex="1"><i class="fas fa-truck-loading"></i> <span>Purchases</span></a>
+            <a href="/expenses" class="nav-link kb-element" tabindex="1"><i class="fas fa-file-invoice-dollar"></i> <span>Expenses</span></a>
+            <a href="/settings" class="nav-link active kb-element" tabindex="1"><i class="fas fa-cog"></i> <span>System Settings</span></a>
+            <a href="/logout" class="nav-link text-danger kb-element mt-5" tabindex="1"><i class="fas fa-power-off"></i> <span>Kill Session</span></a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="mb-4">
+            <h2 class="fw-bold mb-1">System Control</h2>
+            <p class="text-muted small">Configure pharmacy identity and security protocols.</p>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-7">
+                <div class="settings-card kb-element" tabindex="2">
+                    <div class="section-title"><i class="fas fa-clinic-medical me-2 text-primary"></i>Pharmacy Identity</div>
+                    <form action="/update_settings" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="small fw-bold text-muted">PHARMACY NAME</label>
+                                <input type="text" name="pharmacy_name" class="kb-input kb-element" value="Ahmad Wellness Pharmacy" tabindex="3">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small fw-bold text-muted">CONTACT NUMBER</label>
+                                <input type="text" name="phone" class="kb-input kb-element" value="0300-1234567" tabindex="4">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small fw-bold text-muted">CURRENCY SYMBOL</label>
+                                <input type="text" name="currency" class="kb-input kb-element" value="Rs." tabindex="5">
+                            </div>
+                            <div class="col-12">
+                                <label class="small fw-bold text-muted">ADDRESS</label>
+                                <input type="text" name="address" class="kb-input kb-element" value="Main Bazaar, Street 5" tabindex="6">
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn-save kb-element" tabindex="7">Update Profile</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="settings-card kb-element" tabindex="8">
+                    <div class="section-title"><i class="fas fa-shield-alt me-2 text-danger"></i>Security & Tools</div>
+                    <div class="d-grid gap-3">
+                        <a href="/backup_db" class="btn btn-light border p-3 text-start kb-element" tabindex="9">
+                            <i class="fas fa-database text-success me-2"></i> <strong>Download Database Backup</strong>
+                            <div class="text-muted" style="font-size: 10px;">Save a copy of your pharmacy data.</div>
+                        </a>
+                        <button class="btn btn-light border p-3 text-start kb-element" tabindex="10" data-bs-toggle="modal" data-bs-target="#passModal">
+                            <i class="fas fa-key text-warning me-2"></i> <strong>Change Admin Password</strong>
+                            <div class="text-muted" style="font-size: 10px;">Keep your terminal secure.</div>
+                        </button>
+                        <a href="/reset_system" class="btn btn-light border p-3 text-start kb-element text-danger" tabindex="11" onclick="return confirm('Danger! This will wipe all data. Continue?')">
+                            <i class="fas fa-trash-alt me-2"></i> <strong>Factory Reset</strong>
+                            <div class="text-muted" style="font-size: 10px;">Clear all logs and transactions.</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="kbd-guide">
+        <span class="me-3"><span class="key-hint">Arrows</span> Move</span>
+        <span class="me-3"><span class="key-hint">Enter</span> Select</span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.kb-element');
+            let currentIndex = 0;
+            items[0].focus();
+
+            document.addEventListener('keydown', (e) => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    const active = document.activeElement;
+                    if (active.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+
+                    e.preventDefault();
+                    const rect = items[currentIndex].getBoundingClientRect();
+                    let nextItem = null;
+                    let minDist = Infinity;
+
+                    items.forEach((item, index) => {
+                        if (index === currentIndex) return;
+                        const r = item.getBoundingClientRect();
+                        let potential = false;
+
+                        if (e.key === 'ArrowRight' && r.left >= rect.right) potential = true;
+                        if (e.key === 'ArrowLeft' && r.right <= rect.left) potential = true;
+                        if (e.key === 'ArrowDown' && r.top >= rect.bottom) potential = true;
+                        if (e.key === 'ArrowUp' && r.bottom <= rect.top) potential = true;
+
+                        if (potential) {
+                            const d = Math.sqrt(Math.pow(r.left - rect.left, 2) + Math.pow(r.top - rect.top, 2));
+                            if (d < minDist) { minDist = d; nextItem = index; }
+                        }
+                    });
+
+                    if (nextItem !== null) {
+                        currentIndex = nextItem;
+                        items[currentIndex].focus();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

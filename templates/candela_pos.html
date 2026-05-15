@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candela Personal Edition - POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        candela: {
+                            bg: '#c5eaf6', dark: '#93cbdc', text: '#000000', blue: '#0000A0', white: '#ffffff',
+                            selected: '#ffffcc', gridHeader: '#e4f3fa', footer: '#e5f5fa', btnGray: '#d4d0c8',
+                        }
+                    },
+                    fontFamily: { sans: ['Tahoma', 'Arial', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #c5eaf6; font-family: Tahoma, Arial, sans-serif; overflow: hidden; height: 100vh; }
+        .win-btn {
+            background-color: #f0f0f0; border-top: 1px solid #fff; border-left: 1px solid #fff;
+            border-bottom: 1px solid #888; border-right: 1px solid #888; padding: 2px 8px; font-size: 0.85rem; cursor: pointer;
+        }
+        .win-btn:active { border-top: 1px solid #888; border-left: 1px solid #888; border-bottom: 1px solid #fff; border-right: 1px solid #fff; }
+        .win-input { border: 1px solid #7f9db9; padding: 2px 6px; font-size: 0.85rem; height: 24px; }
+        .win-input:focus { outline: none; border-color: #000; }
+        .table-container::-webkit-scrollbar { width: 14px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; border-left: 1px solid #ccc; }
+        .table-container::-webkit-scrollbar-thumb { background: #c1c1c1; border: 1px solid #f1f1f1; }
+    </style>
+</head>
+<body>
+    <div id="root" class="h-full"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        const FULL_INVENTORY = [
+            { id: '009066', code: '009066', name: "Nfedil Cap 10 Mg 30's", cp: 3.13, defaultMarginPercent: 15.00, stock: 50, tax: 0, packQty: 30, generic: 'Nifedipine', mfg: 'ABC Pharma', history: true },
+            { id: '001234', code: '001234', name: "Panadol Extra 500mg", cp: 4.66, defaultMarginPercent: 18.00, stock: 100, tax: 0, packQty: 100, generic: 'Paracetamol', mfg: 'GSK', history: true },
+            { id: '005678', code: '005678', name: "Amoxil 250mg Syrup", cp: 10.00, defaultMarginPercent: 20.00, stock: 20, tax: 0, packQty: 1, generic: 'Amoxicillin', mfg: 'GSK', history: false },
+            { id: '007890', code: '007890', name: "Augmentin 625mg", cp: 20.83, defaultMarginPercent: 20.00, stock: 0, tax: 0, packQty: 10, generic: 'Amox/Clav', mfg: 'GSK', history: false },
+            { id: '002222', code: '002222', name: "Panadol CF", cp: 3.81, defaultMarginPercent: 18.00, stock: 30, tax: 0, packQty: 100, generic: 'Paracetamol', mfg: 'GSK', history: true },
+            { id: '003333', code: '003333', name: "Brufen 400mg", cp: 5.00, defaultMarginPercent: 20.00, stock: 200, tax: 0, packQty: 50, generic: 'Ibuprofen', mfg: 'Abbott', history: true },
+            { id: '004444', code: '004444', name: "Arinac", cp: 7.23, defaultMarginPercent: 17.60, stock: 0, tax: 0, packQty: 30, generic: 'Ibuprofen/Pseudoephedrine', mfg: 'Abbott', history: false },
+        ].map(item => ({...item, rate: item.cp + (item.cp * item.defaultMarginPercent / 100)}));
+
+        // Search Modal Component
+        const SearchModal = ({ isOpen, mode, onClose, onSelect }) => {
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedIndex, setSelectedIndex] = useState(0);
+            const [hold, setHold] = useState(false);
+            const searchInputRef = useRef(null);
+            const rowRefs = useRef([]);
+
+            useEffect(() => {
+                if (isOpen) {
+                    setSearchTerm('');
+                    setSelectedIndex(0);
+                    setTimeout(() => searchInputRef.current?.focus(), 50);
+                }
+            }, [isOpen]);
+
+            const filteredData = useMemo(() => {
+                let data = mode === 'F4' ? FULL_INVENTORY.filter(p => p.history) : FULL_INVENTORY;
+                if (!searchTerm) return data;
+                const lower = searchTerm.toLowerCase();
+                return data.filter(p => p.name.toLowerCase().includes(lower) || p.code.includes(lower) || p.generic.toLowerCase().includes(lower));
+            }, [searchTerm, mode]);
+
+            useEffect(() => {
+                setSelectedIndex(0);
+            }, [searchTerm]);
+
+            useEffect(() => {
+                if (rowRefs.current[selectedIndex]) {
+                    rowRefs.current[selectedIndex].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }, [selectedIndex]);
+
+            if (!isOpen) return null;
+
+            const handleKeyDown = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    onClose();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSelectedIndex(prev => Math.min(prev + 1, filteredData.length - 1));
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSelectedIndex(prev => Math.max(prev - 1, 0));
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (filteredData.length > 0) {
+                        onSelect(filteredData[selectedIndex], hold);
+                    }
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+                    <div className="bg-[#f0f0f0] border-2 border-[#7f9db9] shadow-xl w-3/5 h-[65vh] flex flex-col" onKeyDown={handleKeyDown}>
+                        {/* Title bar */}
+                        <div className="bg-[#2b579a] text-white px-3 py-1 flex justify-between items-center font-bold text-sm">
+                            <span>Product Code Help</span>
+                            <button onClick={onClose} className="hover:bg-red-600 px-2 leading-none">X</button>
+                        </div>
+
+                        {/* Tabs & Toolbar */}
+                        <div className="flex bg-[#e4f3fa] border-b border-[#7f9db9] pt-1 px-1">
+                            <div className="bg-white px-3 py-1 text-xs font-bold border-t border-l border-r border-[#7f9db9] text-blue-900 border-b-0 -mb-[1px] cursor-pointer">
+                                Product Code Help
+                            </div>
+                            <div className="px-3 py-1 text-xs font-bold text-gray-600 border border-transparent cursor-pointer hover:bg-[#d6eaf8]">
+                                Alternate Products
+                            </div>
+                            <div className="flex-1"></div>
+                            <div className="flex space-x-1 pb-1 pr-1">
+                                <button className="win-btn py-0 px-1" title="Refresh">🔄</button>
+                                <button className="win-btn py-0 px-1" title="Settings">⚙️</button>
+                                <button className="win-btn py-0 px-1" title="Print">🖨️</button>
+                            </div>
+                        </div>
+                        
+                        {/* Search & Qty Inputs */}
+                        <div className="p-2 bg-candela-bg border-b border-[#7f9db9] flex justify-between items-center">
+                            <div className="flex space-x-2 items-center flex-1">
+                                <span className="font-bold text-sm text-gray-700">Search:</span>
+                                <input 
+                                    ref={searchInputRef}
+                                    type="text" 
+                                    className="win-input flex-1 text-base h-7 px-2 font-bold max-w-sm" 
+                                    placeholder="Type code or name..." 
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                                <label className="flex items-center space-x-1 font-bold cursor-pointer text-sm ml-2">
+                                    <input type="checkbox" checked={hold} onChange={e => setHold(e.target.checked)} className="w-4 h-4"/>
+                                    <span>HOLD</span>
+                                </label>
+                            </div>
+                            <div className="flex space-x-2 items-center">
+                                <span className="font-bold text-sm text-gray-700">Qty:</span>
+                                <input type="number" className="win-input w-16 text-right font-bold" defaultValue="1" />
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto bg-white border border-[#7f9db9] m-2 mt-0">
+                            <table className="w-full text-left whitespace-nowrap text-sm">
+                                <thead className="bg-[#e4f3fa] sticky top-0 border-b-2 border-gray-400">
+                                    <tr className="text-blue-900 font-bold divide-x divide-gray-300">
+                                        <th className="px-2 py-1 w-24">Product Code</th>
+                                        <th className="px-2 py-1">Product Name</th>
+                                        <th className="px-2 py-1 w-20 text-right">Price</th>
+                                        <th className="px-2 py-1 w-20 text-right">Stock</th>
+                                        <th className="px-2 py-1 w-20 text-right">Tax</th>
+                                        <th className="px-2 py-1 w-20 text-right">Pack Qty</th>
+                                        <th className="px-2 py-1">Generic</th>
+                                        <th className="px-2 py-1">Manufacturer</th>
+                                        <th className="px-2 py-1 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200">
+                                    {filteredData.map((item, idx) => (
+                                        <tr 
+                                            key={item.id} 
+                                            ref={el => rowRefs.current[idx] = el}
+                                            className={`divide-x divide-gray-200 cursor-pointer ${selectedIndex === idx ? 'bg-blue-600 text-white' : (item.stock === 0 ? 'bg-red-50 text-red-900' : 'hover:bg-blue-50')}`}
+                                            onClick={() => {
+                                                setSelectedIndex(idx);
+                                                onSelect(item, hold);
+                                                searchInputRef.current?.focus();
+                                            }}
+                                        >
+                                            <td className="px-2 py-1">{item.code}</td>
+                                            <td className="px-2 py-1 font-semibold">{item.name}</td>
+                                            <td className="px-2 py-1 text-right">{item.rate.toFixed(2)}</td>
+                                            <td className="px-2 py-1 text-right font-bold">{item.stock}</td>
+                                            <td className="px-2 py-1 text-right">{item.tax.toFixed(2)}</td>
+                                            <td className="px-2 py-1 text-right">{item.packQty}</td>
+                                            <td className="px-2 py-1">{item.generic}</td>
+                                            <td className="px-2 py-1">{item.mfg}</td>
+                                            <td className="px-2 py-1 text-center">
+                                                <button className="win-btn text-black py-0 px-2">Load</button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {filteredData.length === 0 && (
+                                        <tr><td colSpan="9" className="text-center py-4 text-gray-500 font-bold">No products found.</td></tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="bg-[#f0f0f0] border-t border-[#7f9db9] p-1 text-xs text-gray-700 flex justify-between">
+                            <span>Use ↑ ↓ arrows to navigate. Press ENTER to select. ESC to close.</span>
+                            <span>Total Items: {filteredData.length}</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [cart, setCart] = useState([]);
+            const [selectedRow, setSelectedRow] = useState(null);
+            const [skuInput, setSkuInput] = useState('');
+            const [qtyInput, setQtyInput] = useState('1');
+            const [currentTime, setCurrentTime] = useState(new Date());
+            
+            // Search Modal State
+            const [searchMode, setSearchMode] = useState(null); // 'F1', 'F4', or null
+            
+            // Refs for focus management
+            const skuInputRef = useRef(null);
+            const qtyRefs = useRef({});
+
+            useEffect(() => {
+                const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+
+            // Global Keydown for F1/F4
+            useEffect(() => {
+                const handleGlobalKey = (e) => {
+                    if (e.key === 'F1') {
+                        e.preventDefault();
+                        setSearchMode('F1');
+                    } else if (e.key === 'F4') {
+                        e.preventDefault();
+                        setSearchMode('F4');
+                    }
+                };
+                window.addEventListener('keydown', handleGlobalKey);
+                return () => window.removeEventListener('keydown', handleGlobalKey);
+            }, []);
+
+            // Calculations
+            const grossTotal = cart.reduce((sum, item) => sum + item.total, 0);
+            const netTotal = grossTotal; 
+
+            // Add Product to Cart
+            const addToCart = (product) => {
+                const newId = Date.now() + Math.random();
+                const qty = parseInt(qtyInput) || 1;
+                
+                // Formula rules
+                const sp = product.cp + (product.cp * product.defaultMarginPercent / 100);
+                const uDisc = 0;
+                const finalSp = sp - uDisc;
+                
+                const newItem = {
+                    id: newId,
+                    code: product.code,
+                    name: product.name,
+                    cp: product.cp,
+                    rate: sp, // SP
+                    qty: qty,
+                    uDisc: uDisc,
+                    discount: uDisc * qty, // TD
+                    margin: (finalSp - product.cp) * qty,
+                    marginPercent: ((finalSp - product.cp) / product.cp) * 100,
+                    total: finalSp * qty
+                };
+                setCart(prev => [...prev, newItem]);
+                setSkuInput('');
+                setQtyInput('1');
+                
+                setTimeout(() => {
+                    if (qtyRefs.current[newId]) {
+                        qtyRefs.current[newId].focus();
+                        qtyRefs.current[newId].select();
+                    }
+                }, 50);
+            };
+
+            const handleMainSkuEnter = (e) => {
+                if (e.key === 'Enter' && skuInput) {
+                    const product = FULL_INVENTORY.find(p => p.code === skuInput);
+                    if (product) addToCart(product);
+                    else alert("Product not found. Press F1 for full search or F4 for history.");
+                }
+            };
+
+            const handleModalSelect = (product, hold) => {
+                addToCart(product);
+                if (!hold) {
+                    setSearchMode(null);
+                }
+            };
+
+            const handleModalClose = () => {
+                setSearchMode(null);
+                setTimeout(() => skuInputRef.current?.focus(), 50);
+            };
+
+            const updateItemField = (id, field, value) => {
+                setCart(cart.map(item => {
+                    if (item.id === id) {
+                        const updated = { ...item, [field]: value };
+                        
+                        // Enforce non-negative quantity
+                        if (field === 'qty') updated.qty = Math.max(1, value || 1);
+                        
+                        // Strict Financial Formulas
+                        const CP = updated.cp;
+                        const SP = updated.rate;
+                        const QTY = updated.qty;
+                        const UD = updated.uDisc;
+                        
+                        const TD = UD * QTY;
+                        const FINAL_SP = SP - UD;
+                        const TOTAL = FINAL_SP * QTY;
+                        const MARGIN = (FINAL_SP - CP) * QTY;
+                        const MARGIN_PERCENT = ((FINAL_SP - CP) / CP) * 100;
+                        
+                        updated.discount = TD;
+                        updated.margin = MARGIN;
+                        updated.marginPercent = MARGIN_PERCENT;
+                        updated.total = TOTAL;
+                        
+                        return updated;
+                    }
+                    return item;
+                }));
+            };
+
+            const handleGridQtyKeyDown = (e, id) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    // On Enter inside Grid Qty, focus main SKU input
+                    skuInputRef.current?.focus();
+                }
+            };
+
+            const handleDelete = (id) => setCart(cart.filter(item => item.id !== id));
+
+            return (
+                <div className="flex flex-col h-full text-sm text-candela-text select-none">
+                    
+                    {/* TOP NAVIGATION BAR */}
+                    <div className="flex items-center justify-between px-3 py-2 bg-[#2b579a] text-white border-b-2 border-[#1e3f6f]">
+                        <div className="flex space-x-1">
+                            <button className="px-4 py-1 hover:bg-[#1e3f6f] font-semibold text-sm rounded">Dashboard</button>
+                            <button className="px-4 py-1 bg-[#1e3f6f] font-semibold text-sm rounded shadow-inner">POS / Sales</button>
+                            <button className="px-4 py-1 hover:bg-[#1e3f6f] font-semibold text-sm rounded">Inventory</button>
+                            <button className="px-4 py-1 hover:bg-[#1e3f6f] font-semibold text-sm rounded">Purchases</button>
+                        </div>
+                        <div className="font-bold text-yellow-300">
+                            F1: Full Search | F4: History Search
+                        </div>
+                    </div>
+
+                    <div className="flex flex-1 overflow-hidden p-2 space-x-2">
+                        {/* LEFT SECTION */}
+                        <div className="flex-1 flex flex-col min-w-0 border border-candela-dark bg-candela-bg shadow-sm">
+                            
+                            <div className="flex items-center justify-between p-2 border-b border-candela-dark bg-white">
+                                <span className="font-bold text-base">Sale And Return</span>
+                                <button className="win-btn px-6 font-bold text-blue-900 bg-blue-50">Alt: Invoice</button>
+                            </div>
+
+                            <div className="mx-2 mt-2 p-2 border-2 border-white rounded shadow-sm bg-candela-bg">
+                                <h1 className="text-candela-blue font-bold text-3xl tracking-wide uppercase">AHMAD WELLNESS PHARMACY</h1>
+                            </div>
+
+                            <div className="px-2 pt-3 pb-2 flex flex-col space-y-2">
+                                <div className="flex items-end space-x-3 mt-2">
+                                    <div className="flex flex-col w-96">
+                                        <span className="text-xs mb-1 font-semibold text-gray-700">Qty / Product (SKU) [F1/F4 for Search]</span>
+                                        <div className="flex space-x-1">
+                                            <input 
+                                                type="text" 
+                                                className="win-input w-16 text-right bg-white font-bold" 
+                                                value={qtyInput}
+                                                onChange={(e) => setQtyInput(e.target.value)}
+                                            />
+                                            <input 
+                                                ref={skuInputRef}
+                                                type="text" 
+                                                className="win-input flex-1 bg-white font-bold border-2 border-blue-400" 
+                                                value={skuInput}
+                                                onChange={(e) => setSkuInput(e.target.value)}
+                                                onKeyDown={handleMainSkuEnter}
+                                                placeholder="Scan Barcode or Type Code..."
+                                                autoFocus
+                                            />
+                                            <button className="win-btn px-2 font-bold" onClick={() => setSearchMode('F1')}>Search</button>
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow"></div>
+                                    <div className="flex flex-col w-56">
+                                        <span className="text-xs mb-1 font-semibold text-gray-700">Date / Time</span>
+                                        <div className="flex space-x-1">
+                                            <input type="text" className="win-input w-28 bg-white text-center" value={currentTime.toLocaleDateString('en-GB')} readOnly />
+                                            <input type="text" className="win-input flex-1 bg-white text-center" value={currentTime.toLocaleTimeString('en-US')} readOnly />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* PRODUCT GRID */}
+                            <div className="flex-1 mt-2 mx-2 border-2 border-[#7f9db9] bg-white flex flex-col shadow-inner">
+                                <div className="table-container overflow-y-auto flex-1">
+                                    <table className="w-full text-left whitespace-nowrap">
+                                        <thead className="bg-gradient-to-b from-[#e9f2f9] to-[#d6eaf8] sticky top-0 z-10 border-b-2 border-gray-400 shadow-sm">
+                                            <tr className="text-sm text-blue-900 font-bold divide-x divide-gray-300">
+                                                <th className="px-2 py-1.5 w-12 text-center">Sr. #</th>
+                                                <th className="px-3 py-1.5 w-32 text-center">Product Code</th>
+                                                <th className="px-3 py-1.5 text-center">Product Name</th>
+                                                <th className="px-3 py-1.5 text-center w-24">Rate</th>
+                                                <th className="px-3 py-1.5 text-center w-20">Qty</th>
+                                                <th className="px-3 py-1.5 text-center w-24">U.Disc</th>
+                                                <th className="px-3 py-1.5 text-center w-24">Discount</th>
+                                                <th className="px-3 py-1.5 text-center w-24">Margin</th>
+                                                <th className="px-3 py-1.5 text-center w-24">Margin %</th>
+                                                <th className="px-3 py-1.5 text-center w-28">Total</th>
+                                                <th className="px-2 py-1.5 text-center w-16">Delete</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200">
+                                            {cart.map((item, index) => (
+                                                <tr key={item.id} 
+                                                    onClick={() => setSelectedRow(item.id)}
+                                                    className={`divide-x divide-gray-200 cursor-pointer ${selectedRow === item.id ? 'bg-candela-selected' : 'hover:bg-blue-50'} text-sm`}>
+                                                    <td className="px-2 py-1.5 text-center text-gray-600">{index + 1}</td>
+                                                    <td className="px-3 py-1.5">{item.code}</td>
+                                                    <td className="px-3 py-1.5 font-semibold">{item.name}</td>
+                                                    <td className="px-3 py-1.5 text-right bg-white p-0">
+                                                        <input 
+                                                            type="number" 
+                                                            className="w-full h-full text-right bg-transparent border-2 border-transparent focus:border-blue-500 focus:bg-yellow-100 px-3 font-bold text-gray-800 outline-none" 
+                                                            value={item.rate === 0 ? '' : item.rate}
+                                                            onChange={(e) => updateItemField(item.id, 'rate', parseFloat(e.target.value) || 0)}
+                                                        />
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-right bg-white p-0">
+                                                        <input 
+                                                            ref={el => qtyRefs.current[item.id] = el}
+                                                            type="number" 
+                                                            className="w-full h-full text-right bg-transparent border-2 border-transparent focus:border-blue-500 focus:bg-blue-100 px-3 font-bold text-blue-900 outline-none" 
+                                                            value={item.qty === 0 ? '' : item.qty}
+                                                            onChange={(e) => updateItemField(item.id, 'qty', parseInt(e.target.value) || 0)}
+                                                            onKeyDown={(e) => handleGridQtyKeyDown(e, item.id)}
+                                                        />
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-right bg-white p-0">
+                                                        <input 
+                                                            type="number" 
+                                                            className="w-full h-full text-right bg-transparent border-2 border-transparent focus:border-blue-500 focus:bg-yellow-100 px-3 font-bold text-red-700 outline-none" 
+                                                            value={item.uDisc === 0 ? '' : item.uDisc}
+                                                            onChange={(e) => updateItemField(item.id, 'uDisc', parseFloat(e.target.value) || 0)}
+                                                        />
+                                                    </td>
+                                                    <td className="px-3 py-1.5 text-right">{item.discount.toFixed(2)}</td>
+                                                    <td className={`px-3 py-1.5 text-right font-bold ${item.margin < 0 ? 'text-red-600 bg-red-100' : ''}`}>{item.margin.toFixed(2)}</td>
+                                                    <td className={`px-3 py-1.5 text-right ${item.marginPercent < 0 ? 'text-red-600 bg-red-100' : ''}`}>{item.marginPercent.toFixed(2)}</td>
+                                                    <td className="px-3 py-1.5 text-right font-bold">{item.total.toFixed(2)}</td>
+                                                    <td className="px-2 py-1.5 text-center">
+                                                        <span className="text-red-600 font-bold underline cursor-pointer" onClick={(e) => { e.stopPropagation(); handleDelete(item.id); }}>Delete</span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div className="bg-[#e4f3fa] border-t-2 border-[#7f9db9] flex text-sm font-bold divide-x divide-gray-300 pr-[14px]">
+                                    <div className="flex-1 text-center py-2 text-blue-900">Total before Unit Disc &gt;&gt;&gt;</div>
+                                    <div className="w-28 text-right py-2 px-3 bg-yellow-100 text-blue-900 text-base">{grossTotal.toFixed(2)}</div>
+                                    <div className="w-16"></div>
+                                </div>
+                            </div>
+                            
+                            <div className="h-4"></div>
+                        </div>
+
+                        {/* RIGHT SECTION (Summary Panel) */}
+                        <div className="w-[300px] flex flex-col border border-candela-dark bg-candela-bg shadow-sm">
+                            <div className="m-3 mt-auto bg-white border-2 border-blue-800 rounded shadow-md overflow-hidden flex flex-col">
+                                <div className="bg-blue-800 text-white text-center font-bold py-1 text-lg tracking-widest uppercase">Net Total</div>
+                                <div className="flex items-center justify-center py-6 px-4 bg-gradient-to-b from-blue-50 to-white">
+                                    <span className="text-6xl font-sans font-bold text-blue-900 tracking-tighter">Rs {netTotal.toFixed(2)}</span>
+                                </div>
+                                <button 
+                                    className="bg-green-600 hover:bg-green-700 text-white font-bold text-xl py-3 border-t-2 border-green-800 transition-colors"
+                                    onClick={() => {
+                                        if (cart.length === 0) return alert('Cart is empty');
+                                        const hasNegativeMargin = cart.some(item => item.margin < 0);
+                                        if (hasNegativeMargin) {
+                                            const proceed = window.confirm("WARNING: One or more items have a NEGATIVE MARGIN!\n\nDo you want to continue posting this sale?");
+                                            if (!proceed) return;
+                                        }
+                                        alert('Sale Posted Successfully!');
+                                        setCart([]);
+                                    }}
+                                >
+                                    💾 SAVE & PRINT
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <SearchModal 
+                        isOpen={searchMode !== null} 
+                        mode={searchMode} 
+                        onClose={handleModalClose}
+                        onSelect={handleModalSelect}
+                    />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

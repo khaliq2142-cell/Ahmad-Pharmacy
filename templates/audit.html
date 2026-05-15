@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Stock Audit{% endblock %}
+{% block nav_audit %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Physical Stock Audit</div>
+        <div class="page-subtitle">Reconcile physical inventory with system records</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/inventory" class="btn-pro btn-ghost"><i class="fas fa-boxes"></i> View Inventory</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Audit Form -->
+    <div class="col-lg-5">
+        <div class="card-glass">
+            <div class="card-title-bar"><i class="fas fa-clipboard-check text-primary me-2"></i>New Audit Entry</div>
+            
+            <form action="/submit_audit" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="mb-3">
+                    <label class="candela-label">Search Medicine *</label>
+                    <div style="position:relative;">
+                        <input type="text" id="auditSearch" class="candela-input" placeholder="Type medicine name..." autocomplete="off">
+                        <input type="hidden" name="medicine_name" id="medName" required>
+                        <div id="auditDrop" style="position:absolute;top:100%;left:0;right:0;background:white;border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;z-index:100;display:none;max-height:180px;overflow-y:auto;box-shadow:0 10px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">System Quantity</label>
+                        <input type="text" id="sysQtyOut" class="candela-input text-mono fw-bold" readonly style="background:var(--bg);" value="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Physical Quantity *</label>
+                        <input type="number" name="physical_qty" id="physQty" class="candela-input" required min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="candela-label">Reason / Remarks</label>
+                    <textarea name="reason" class="candela-input" rows="2" placeholder="e.g. Expired items removed, counting error..."></textarea>
+                </div>
+
+                <div style="background:#f8fafc;border:1px dashed var(--border);padding:12px;border-radius:8px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;">
+                    <div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Variance</div>
+                    <div style="font-family:var(--mono);font-size:20px;font-weight:900;" id="diffDisplay">0</div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="reset" class="btn-pro btn-ghost">Reset</button>
+                    <button type="submit" class="btn-pro btn-primary-pro" style="padding:10px 24px;">
+                        <i class="fas fa-check"></i> Submit Audit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Audit Logs -->
+    <div class="col-lg-7">
+        <div class="card-glass" style="padding:0;overflow:hidden;height:100%;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+                <div class="card-title-bar" style="margin:0;border:none;padding:0;"><i class="fas fa-history text-accent me-2"></i>Recent Reconciliation Logs</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table-pro">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Sys Qty</th>
+                            <th>Phy Qty</th>
+                            <th class="text-center">Variance</th>
+                            <th>Operator</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td class="fw-bold">{{ log.medicine_name }}</td>
+                            <td class="text-mono text-muted">{{ log.system_qty }}</td>
+                            <td class="text-mono fw-bold">{{ log.physical_qty }}</td>
+                            <td class="text-center">
+                                {% if log.diff < 0 %}
+                                    <span class="badge-pro badge-danger">{{ log.diff }}</span>
+                                {% elif log.diff > 0 %}
+                                    <span class="badge-pro badge-success">+{{ log.diff }}</span>
+                                {% else %}
+                                    <span class="badge-pro badge-info">MATCH</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted" style="font-size:11px;">{{ log.operator }}</td>
+                            <td class="text-muted" style="font-size:10.5px;">{{ log.audit_date }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center py-5" style="color:var(--text-muted);">
+                            <i class="fas fa-check-double" style="font-size:36px;opacity:0.2;display:block;margin-bottom:10px;"></i>
+                            No audit logs found.
+                        </td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.sug-row { padding:10px 12px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+.sug-row:hover { background:var(--bg); }
+.sname { font-size:12px; font-weight:700; color:var(--text-main); }
+.sqty{ font-family:var(--mono); font-size:11px; color:var(--text-muted); font-weight:800; }
+</style>
+
+<script>
+    const asInput = document.getElementById('auditSearch');
+    const asDrop  = document.getElementById('auditDrop');
+    const aMedN   = document.getElementById('medName');
+    const sysQ    = document.getElementById('sysQtyOut');
+    const phyQ    = document.getElementById('physQty');
+    const dDisp   = document.getElementById('diffDisplay');
+    let aTimer    = null;
+
+    asInput.addEventListener('input', () => {
+        clearTimeout(aTimer);
+        const q = asInput.value.trim();
+        if(q.length < 1) { asDrop.style.display='none'; return; }
+        
+        aTimer = setTimeout(() => {
+            fetch(`/search_medicine_live?q=${encodeURIComponent(q)}`)
+            .then(r => r.json())
+            .then(d => {
+                if(!d.length){ asDrop.style.display='none'; return; }
+                asDrop.innerHTML = d.map(m => `
+                    <div class="sug-row" data-name="${m.name}" data-qty="${m.quantity}">
+                        <div class="sname">${m.name}</div>
+                        <div class="sqty">${m.quantity}</div>
+                    </div>
+                `).join('');
+                asDrop.style.display='block';
+            });
+        }, 200);
+    });
+
+    asDrop.addEventListener('click', e => {
+        const row = e.target.closest('.sug-row');
+        if(row) {
+            aMedN.value   = row.dataset.name;
+            asInput.value = row.dataset.name;
+            sysQ.value    = row.dataset.qty;
+            phyQ.value    = row.dataset.qty;
+            asDrop.style.display = 'none';
+            calcDiff();
+            phyQ.focus();
+            phyQ.select();
+        }
+    });
+
+    document.addEventListener('click', e=> { if(e.target !== asInput) asDrop.style.display='none'; });
+
+    function calcDiff() {
+        const s = parseInt(sysQ.value) || 0;
+        const p = parseInt(phyQ.value) || 0;
+        const d = p - s;
+        dDisp.textContent = (d > 0 ? '+' : '') + d;
+        dDisp.style.color = d < 0 ? 'var(--danger)' : (d > 0 ? 'var(--success)' : 'var(--text-muted)');
+    }
+    phyQ.addEventListener('input', calcDiff);
+</script>
+{% endblock %}

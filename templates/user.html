@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">User Management</div>
+        <div class="page-subtitle">System Access Control · {{ all_users|length }} Users</div>
+    </div>
+    <button class="btn-pro btn-primary-pro" onclick="document.getElementById('addUserModal').style.display='flex'">
+        <i class="fas fa-user-plus"></i> Add User
+    </button>
+</div>
+
+<div class="row g-4">
+    <!-- Users table -->
+    <div class="col-lg-7">
+        <div class="card-glass" style="padding:0;overflow:hidden;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+                <div class="card-title-bar" style="margin:0;border:none;padding:0;"><i class="fas fa-users text-primary me-2"></i>System Users</div>
+            </div>
+            <table class="table-pro">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for u in all_users %}
+                <tr>
+                    <td class="text-muted text-mono">{{ u.id }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:13px;flex-shrink:0;">
+                                {{ u.username[0]|upper }}
+                            </div>
+                            <span class="fw-bold">{{ u.username }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge-pro {{ 'badge-danger' if u.role == 'admin' else 'badge-info' }}">
+                            {{ u.role|upper }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        {% if u.username != session.get('user') %}
+                        <a href="/delete_user/{{ u.id }}"
+                           onclick="return confirm('Delete user {{ u.username }}?')"
+                           class="btn-pro btn-danger-pro" style="padding:5px 12px;font-size:11px;">
+                            <i class="fas fa-trash"></i> Delete
+                        </a>
+                        {% else %}
+                        <span class="badge-pro badge-success">You</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Role info -->
+    <div class="col-lg-5">
+        <div class="card-glass">
+            <div class="card-title-bar"><i class="fas fa-shield-alt text-warning me-2"></i>Role Permissions</div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="background:#fee2e2;border-radius:10px;padding:14px;">
+                    <div style="font-weight:800;font-size:13px;color:#991b1b;margin-bottom:6px;"><i class="fas fa-crown me-2"></i>Admin</div>
+                    <div style="font-size:11.5px;color:#7f1d1d;line-height:1.8;">
+                        ✔ Full system access<br>
+                        ✔ User management<br>
+                        ✔ Reports & analytics<br>
+                        ✔ Purchase & inventory<br>
+                        ✔ POS terminal
+                    </div>
+                </div>
+                <div style="background:#dbeafe;border-radius:10px;padding:14px;">
+                    <div style="font-weight:800;font-size:13px;color:#1e40af;margin-bottom:6px;"><i class="fas fa-user me-2"></i>Salesman</div>
+                    <div style="font-size:11.5px;color:#1e3a8a;line-height:1.8;">
+                        ✔ POS terminal only<br>
+                        ✘ No admin access<br>
+                        ✘ No reports<br>
+                        ✘ No inventory changes
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div id="addUserModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:white;border-radius:16px;padding:32px;width:400px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div style="font-size:18px;font-weight:900;margin-bottom:20px;color:var(--text-main);">
+            <i class="fas fa-user-plus me-2 text-primary"></i>Create New User
+        </div>
+        <form action="/create_user" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div style="margin-bottom:14px;">
+                <label class="candela-label">Username</label>
+                <input type="text" name="new_username" class="candela-input" required placeholder="e.g. salesman1">
+            </div>
+            <div style="margin-bottom:14px;">
+                <label class="candela-label">Password</label>
+                <input type="password" name="new_password" class="candela-input" required placeholder="Set a secure password">
+            </div>
+            <div style="margin-bottom:20px;">
+                <label class="candela-label">Role</label>
+                <select name="new_role" class="candela-input">
+                    <option value="admin">Admin</option>
+                    <option value="salesman" selected>Salesman</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-pro btn-primary-pro" style="flex:1;justify-content:center;">
+                    <i class="fas fa-check"></i> Create User
+                </button>
+                <button type="button" class="btn-pro btn-ghost" onclick="document.getElementById('addUserModal').style.display='none'">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

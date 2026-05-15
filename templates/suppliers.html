@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block nav_sup %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Supplier Management</div>
+        <div class="page-subtitle">{{ suppliers|length }} registered suppliers</div>
+    </div>
+    <button class="btn-pro btn-primary-pro" onclick="document.getElementById('addSupModal').style.display='flex'">
+        <i class="fas fa-plus"></i> Add Supplier
+    </button>
+</div>
+
+<div class="card-glass" style="padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+        <div class="card-title-bar" style="margin:0;border:none;padding:0;"><i class="fas fa-industry text-primary me-2"></i>Supplier Directory</div>
+    </div>
+    <table class="table-pro">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Company</th>
+                <th>Contact Person</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for s in suppliers %}
+        <tr>
+            <td class="text-muted text-mono">{{ s.id }}</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:13px;flex-shrink:0;">
+                        {{ s.company_name[0]|upper }}
+                    </div>
+                    <span class="fw-bold">{{ s.company_name }}</span>
+                </div>
+            </td>
+            <td>{{ s.contact_person or '—' }}</td>
+            <td class="text-mono">{{ s.phone or '—' }}</td>
+            <td class="text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ s.address or '—' }}</td>
+            <td class="text-center">
+                <a href="/delete_supplier/{{ s.id }}"
+                   onclick="return confirm('Delete supplier {{ s.company_name }}?')"
+                   class="btn-pro btn-danger-pro" style="padding:5px 12px;font-size:11px;">
+                    <i class="fas fa-trash"></i>
+                </a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center py-5" style="color:var(--text-muted);">
+            <i class="fas fa-industry" style="font-size:36px;opacity:0.2;display:block;margin-bottom:10px;"></i>
+            No suppliers added yet.
+        </td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Supplier Modal -->
+<div id="addSupModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:white;border-radius:16px;padding:32px;width:460px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div style="font-size:18px;font-weight:900;margin-bottom:20px;color:var(--text-main);">
+            <i class="fas fa-plus-circle me-2 text-primary"></i>Add New Supplier
+        </div>
+        <form action="/add_supplier" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                <div>
+                    <label class="candela-label">Company Name *</label>
+                    <input type="text" name="company_name" class="candela-input" required placeholder="e.g. ABC Pharma">
+                </div>
+                <div>
+                    <label class="candela-label">Contact Person</label>
+                    <input type="text" name="contact_person" class="candela-input" placeholder="Name">
+                </div>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label class="candela-label">Phone</label>
+                <input type="text" name="phone" class="candela-input" placeholder="03xx-xxxxxxx">
+            </div>
+            <div style="margin-bottom:20px;">
+                <label class="candela-label">Address</label>
+                <textarea name="address" class="candela-input" rows="2" placeholder="City, Area"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-pro btn-primary-pro" style="flex:1;justify-content:center;">
+                    <i class="fas fa-check"></i> Add Supplier
+                </button>
+                <button type="button" class="btn-pro btn-ghost" onclick="document.getElementById('addSupModal').style.display='none'">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Edit Medicine{% endblock %}
+{% block nav_inv %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Edit Medicine</div>
+        <div class="page-subtitle">Update inventory details</div>
+    </div>
+    <a href="/inventory" class="btn-pro btn-ghost"><i class="fas fa-arrow-left"></i> Back to Inventory</a>
+</div>
+
+<div class="row justify-content-center">
+    <!-- Main Form -->
+    <div class="col-lg-8">
+        <div class="card-glass">
+            <div class="card-title-bar"><i class="fas fa-edit text-primary me-2"></i>Update Medicine Information</div>
+            
+            <form action="/edit_medicine/{{ medicine.id }}" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Medicine Name *</label>
+                        <input type="text" name="name" class="candela-input" required value="{{ medicine.name }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Formula / Generic Name</label>
+                        <input type="text" name="formula" class="candela-input" value="{{ medicine.formula }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Sales Price (Rs.) *</label>
+                        <input type="number" name="price" class="candela-input" required step="0.01" min="0" value="{{ medicine.price }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Current Quantity *</label>
+                        <input type="number" name="quantity" class="candela-input" required min="0" value="{{ medicine.quantity }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Supplier / Company</label>
+                        <input type="text" name="supplier" class="candela-input" value="{{ medicine.supplier }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Rack Location</label>
+                        <input type="text" name="rack_no" class="candela-input" value="{{ medicine.rack_no }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="candela-label">Batch No.</label>
+                        <input type="text" name="batch_no" class="candela-input" value="{{ medicine.batch_no }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Expiry Date</label>
+                        <input type="date" name="expiry_date" class="candela-input" value="{{ medicine.expiry_date }}">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-4" style="border-top:1px solid var(--border);">
+                    <a href="/inventory" class="btn-pro btn-ghost">Cancel</a>
+                    <button type="submit" class="btn-pro btn-primary-pro" style="padding:10px 24px; font-size:14px;">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

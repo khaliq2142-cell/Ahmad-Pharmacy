@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Purchase Entry{% endblock %}
+{% block nav_purch %}active{% endblock %}
+
+{% block extra_css %}
+.purch-table th { background:#f8fafc; font-size:10px; text-transform:uppercase; font-weight:800; color:var(--text-muted); }
+.purch-input {
+    width:100%; border:1px solid var(--border); border-radius:6px;
+    padding:6px 10px; font-size:12.5px; outline:none; font-family:var(--font);
+}
+.purch-input:focus { border-color:var(--accent); }
+/* Specific widths */
+.col-med { min-width:260px; }
+.col-num { width:90px; }
+.col-date { width:130px; }
+.remove-row-btn { color:var(--danger); background:none; border:none; cursor:pointer; font-size:14px; padding:4px; opacity:0.7; }
+.remove-row-btn:hover { opacity:1; }
+.add-row-btn {
+    width:100%; border:1.5px dashed var(--border); background:#f8fafc;
+    color:var(--accent); font-weight:700; font-size:12.5px;
+    padding:10px; border-radius:8px; cursor:pointer; text-align:center;
+    transition:all 0.2s; margin-top:10px;
+}
+.add-row-btn:hover { border-color:var(--accent); background:rgba(37,99,235,0.05); }
+.subtotal-area {
+    background:var(--card-bg); border:1px solid var(--accent);
+    padding:20px; border-radius:12px; margin-top:20px;
+    display:flex; justify-content:space-between; align-items:center;
+    box-shadow:0 10px 30px rgba(37,99,235,0.08);
+}
+.grand-label { font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; }
+.grand-amount{ font-family:var(--mono); font-size:28px; font-weight:900; color:var(--accent); margin-right:20px;}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Purchase Entry (GRN)</div>
+        <div class="page-subtitle">Add received stock from suppliers</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/purchase" class="btn-pro btn-ghost"><i class="fas fa-history"></i> Purchase History</a>
+    </div>
+</div>
+
+<form id="purchaseForm" action="/save_complete_purchase" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <!-- Meta information -->
+    <div class="card-glass mb-4">
+        <div class="card-title-bar"><i class="fas fa-file-invoice text-primary me-2"></i>Invoice Details</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="candela-label">Supplier *</label>
+                <select name="supplier_id" class="candela-input" required id="supplierSelect">
+                    <option value="" disabled selected>Select Supplier...</option>
+                    {% for sup in suppliers %}
+                    <option value="{{ sup.id }}">{{ sup.company_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="candela-label">Invoice Number</label>
+                <input type="text" name="invoice_no" class="candela-input" placeholder="Vendor bill number">
+            </div>
+            <div class="col-md-4">
+                <label class="candela-label">Invoice Date *</label>
+                <input type="date" name="purchase_date" class="candela-input" required id="purchDate">
+            </div>
+        </div>
+    </div>
+
+    <!-- Items table -->
+    <div class="card-glass" style="padding:0; overflow:hidden;">
+        <div style="padding:16px 20px; border-bottom:1px solid var(--border);">
+            <div class="card-title-bar" style="margin:0; border:none; padding:0;">
+                <i class="fas fa-boxes text-success me-2"></i>Received Items
+            </div>
+        </div>
+        
+        <div class="table-responsive" style="padding:16px 20px; overflow-x:visible;">
+            <table class="table-pro purch-table" id="itemsTable">
+                <thead>
+                    <tr>
+                        <th class="col-med">Medicine Name *</th>
+                        <th class="col-num">Cost (Rs)</th>
+                        <th class="col-num">Sale Price</th>
+                        <th class="col-num">Qty</th>
+                        <th>Batch</th>
+                        <th class="col-date">Expiry</th>
+                        <th class="col-num">Total</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="pBody">
+                    <!-- Default Row 1 -->
+                    <tr>
+                        <td style="position:relative;">
+                            <input type="text" name="med_name[]" class="purch-input med-search" placeholder="Type medicine..." required autocomplete="off">
+                            <div class="sug-dropdown"></div> <!-- Dropdown placeholder -->
+                        </td>
+                        <td><input type="number" name="buy_price[]" class="purch-input bprice" placeholder="0" min="0" step="0.01" value="0"></td>
+                        <td><input type="number" name="sale_price[]" class="purch-input" placeholder="0" min="0" step="0.01"></td>
+                        <td><input type="number" name="qty[]" class="purch-input bqty" placeholder="1" min="1" value="1" required></td>
+                        <td><input type="text" name="batch[]" class="purch-input" placeholder="Batch"></td>
+                        <td><input type="date" name="expiry[]" class="purch-input"></td>
+                        <td><input type="text" class="purch-input text-mono fw-bold item-total" readonly value="0.00" style="background:#f8fafc;"></td>
+                        <td class="text-center">
+                            <button type="button" class="remove-row-btn" tabindex="-1"><i class="fas fa-times-circle"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <button type="button" class="add-row-btn" id="addRowBtn">
+                <i class="fas fa-plus me-2"></i>Add Medicine Row (Ins)
+            </button>
+        </div>
+    </div>
+
+    <!-- Subtotals -->
+    <div class="subtotal-area">
+        <div>
+            <div class="grand-label">Grand Total</div>
+            <div style="font-size:11px;color:var(--text-muted);font-weight:600;" id="lineCount">1 item line</div>
+        </div>
+        <div style="display:flex;align-items:center;">
+            <div class="grand-amount" id="grandTotal">Rs. 0.00</div>
+            <input type="hidden" name="total_amount" id="formGrandTotal" value="0">
+            <button type="submit" class="btn-pro btn-primary-pro" style="padding:14px 28px;font-size:15px;box-shadow:0 4px 15px rgba(37,99,235,0.4);" id="saveBtn">
+                <i class="fas fa-check-circle me-2"></i> Save Purchase (Ctrl+S)
+            </button>
+        </div>
+    </div>
+</form>
+
+<style>
+/* Typeahead styling inside table */
+.sug-dropdown {
+    position:absolute; top:calc(100% - 2px); left:0; right:0;
+    background:white; border:1px solid var(--border); border-radius:0 0 8px 8px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.1); z-index:9999; display:none;
+    max-height:220px; overflow-y:auto;
+}
+.sug-row {
+    padding:8px 12px; border-bottom:1px solid #f1f5f9; cursor:pointer;
+    display:flex; justify-content:space-between; align-items:center;
+}
+.sug-row:hover, .sug-row.focused { background:rgba(37,99,235,0.06); }
+.sname { font-size:12px; font-weight:700; color:var(--text-main); }
+.sqty { font-size:10px; color:var(--text-muted); font-family:var(--mono); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Default date today
+document.getElementById('purchDate').valueAsDate = new Date();
+
+const tbody = document.getElementById('pBody');
+const addBtn = document.getElementById('addRowBtn');
+
+// Calculate totals dynamically
+function calcTotals() {
+    let grand = 0;
+    const rows = tbody.querySelectorAll('tr');
+    rows.forEach(tr => {
+        const p = parseFloat(tr.querySelector('.bprice').value) || 0;
+        const q = parseFloat(tr.querySelector('.bqty').value) || 0;
+        const tot = p * q;
+        tr.querySelector('.item-total').value = tot.toFixed(2);
+        grand += tot;
+    });
+    document.getElementById('grandTotal').textContent = 'Rs. ' + grand.toFixed(2);
+    document.getElementById('formGrandTotal').value = grand;
+    document.getElementById('lineCount').textContent = rows.length + ' item line' + (rows.length>1?'s':'');
+}
+
+tbody.addEventListener('input', e => {
+    if (e.target.classList.contains('bprice') || e.target.classList.contains('bqty')) {
+        calcTotals();
+    }
+});
+
+function getRowHTML() {
+    return `
+        <td>
+            <div style="position:relative;">
+                <input type="text" name="med_name[]" class="purch-input med-search" placeholder="Type medicine..." required autocomplete="off">
+                <div class="sug-dropdown"></div>
+            </div>
+        </td>
+        <td><input type="number" name="buy_price[]" class="purch-input bprice" placeholder="0" min="0" step="0.01" value="0"></td>
+        <td><input type="number" name="sale_price[]" class="purch-input" placeholder="0" min="0" step="0.01"></td>
+        <td><input type="number" name="qty[]" class="purch-input bqty" placeholder="1" min="1" value="1" required></td>
+        <td><input type="text" name="batch[]" class="purch-input" placeholder="Batch"></td>
+        <td><input type="date" name="expiry[]" class="purch-input"></td>
+        <td><input type="text" class="purch-input text-mono fw-bold item-total" readonly value="0.00" style="background:#f8fafc;"></td>
+        <td class="text-center">
+            <button type="button" class="remove-row-btn" tabindex="-1"><i class="fas fa-times-circle"></i></button>
+        </td>
+    `;
+}
+
+addBtn.addEventListener('click', () => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = getRowHTML();
+    tbody.appendChild(tr);
+    calcTotals();
+    tr.querySelector('.med-search').focus();
+});
+
+tbody.addEventListener('click', e => {
+    if (e.target.closest('.remove-row-btn')) {
+        const tr = e.target.closest('tr');
+        if (tbody.querySelectorAll('tr').length > 1) {
+            tr.remove();
+            calcTotals();
+        } else {
+            // Re-clear single row
+            tr.querySelectorAll('input').forEach(i => i.value='');
+            tr.querySelector('.bprice').value='0';
+            tr.querySelector('.bqty').value='1';
+            calcTotals();
+        }
+    }
+});
+
+// Auto-complete medicine logic
+let activeInput = null;
+let debTimer = null;
+
+tbody.addEventListener('input', e => {
+    if (e.target.classList.contains('med-search')) {
+        activeInput = e.target;
+        clearTimeout(debTimer);
+        const q = activeInput.value.trim();
+        const drop = activeInput.nextElementSibling;
+        
+        if (q.length < 1) { drop.style.display='none'; return; }
+        
+        debTimer = setTimeout(() => {
+            fetch(`/search_medicine_live?q=${encodeURIComponent(q)}`)
+            .then(r => r.json())
+            .then(data => {
+                if(!data.length){ drop.style.display='none'; return; }
+                drop.innerHTML = data.map(m => `
+                    <div class="sug-row" 
+                         data-name="${m.name}" data-bprice="${m.purchase_price||0}" data-sprice="${m.price}">
+                        <div class="sname">${m.name}</div>
+                        <div class="sqty">Stock: ${m.quantity}</div>
+                    </div>
+                `).join('');
+                drop.style.display = 'block';
+            });
+        }, 200);
+    }
+});
+
+tbody.addEventListener('click', e => {
+    const r = e.target.closest('.sug-row');
+    if(r && activeInput) {
+        const tr = activeInput.closest('tr');
+        activeInput.value = r.dataset.name;
+        tr.querySelector('.bprice').value = r.dataset.bprice;
+        tr.querySelector('input[name="sale_price[]"]').value = r.dataset.sprice;
+        tr.querySelector('.bqty').focus();
+        
+        activeInput.nextElementSibling.style.display='none';
+        calcTotals();
+    }
+});
+
+// Hide dropdown clicking away
+document.addEventListener('click', e => {
+    if(!e.target.classList.contains('med-search')) {
+        document.querySelectorAll('.sug-dropdown').forEach(d => d.style.display='none');
+    }
+});
+
+// Shortcuts
+document.addEventListener('keydown', e => {
+    // Ctrl+S
+    if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        document.getElementById('purchaseForm').reportValidity() && document.getElementById('purchaseForm').submit();
+    }
+    // Insert key -> add row
+    if (e.key === 'Insert') {
+        e.preventDefault(); addBtn.click();
+    }
+});
+</script>
+{% endblock %}

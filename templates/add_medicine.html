@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Add Medicine{% endblock %}
+{% block nav_stock %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Quick Add Medicine</div>
+        <div class="page-subtitle">Register new medicine to inventory</div>
+    </div>
+    <a href="/inventory" class="btn-pro btn-ghost"><i class="fas fa-arrow-left"></i> Back to Inventory</a>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <!-- Main Form -->
+    <div class="col-lg-8">
+        <div class="card-glass">
+            <div class="card-title-bar"><i class="fas fa-pills text-primary me-2"></i>Product Details</div>
+            
+            <form action="/add_stock" method="POST">`n<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Medicine Name *</label>
+                        <input type="text" name="name" class="candela-input" required autofocus placeholder="e.g. Panadol">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Formula / Generic Name</label>
+                        <input type="text" name="formula" class="candela-input" placeholder="e.g. Paracetamol">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Sales Price (Rs.) *</label>
+                        <input type="number" name="price" class="candela-input" required step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Purchase Price (Rs.)</label>
+                        <input type="number" name="purchase_price" class="candela-input" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="candela-label">Initial Quantity *</label>
+                        <input type="number" name="quantity" class="candela-input" required min="0" value="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Supplier / Company</label>
+                        <input type="text" name="supplier" class="candela-input" placeholder="Enter supplier name">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="candela-label">Batch No.</label>
+                        <input type="text" name="batch_no" class="candela-input" placeholder="Batch code">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="candela-label">Expiry Date</label>
+                        <input type="date" name="expiry_date" class="candela-input">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="candela-label">Rack Location</label>
+                        <input type="text" name="rack_no" class="candela-input" placeholder="e.g. A-12">
+                    </div>
+                </div>
+
+                <hr style="border-color:var(--border); margin:20px 0;">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="candela-label">Barcode / GTIN</label>
+                        <input type="text" name="barcode" class="candela-input" placeholder="Scan or enter barcode">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="candela-label">Low Stock Alert Level</label>
+                        <input type="number" name="minimum_level" class="candela-input" value="10" min="1">
+                        <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">System will alert when stock drops below this number</div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="reset" class="btn-pro btn-ghost">Clear Fields</button>
+                    <button type="submit" class="btn-pro btn-primary-pro" style="padding:10px 24px; font-size:14px;">
+                        <i class="fas fa-save"></i> Save Medicine
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Guidelines / Quick Info -->
+    <div class="col-lg-4">
+        <div class="card-glass" style="background:var(--sidebar-bg); color:white;">
+            <div class="card-title-bar" style="color:var(--neon); border-color:rgba(255,255,255,0.1);">
+                <i class="fas fa-info-circle me-2"></i>Quick Tips
+            </div>
+            
+            <div style="font-size:12.5px; line-height:1.6; color:#94a3b8;">
+                <p><strong>Batch & Expiry:</strong><br>
+                For strict FIFO operation, ensure you enter the batch number and expiry date correctly. The system will alert you 6 months prior to expiry.</p>
+                
+                <p><strong>Barcode:</strong><br>
+                Click inside the barcode field and scan the item to link it automatically for fast POS billing.</p>
+                
+                <p><strong>Purchase Price:</strong><br>
+                Used to calculate precise gross profit on the dashboard and financial reports.</p>
+            </div>
+            
+            <div style="margin-top:20px; padding:12px; border-radius:8px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.2);">
+                <div style="font-size:10px; font-weight:800; color:var(--neon); text-transform:uppercase; margin-bottom:5px;">Shortcut keys</div>
+                <div style="font-family:var(--mono); font-size:11px; color:#cdd5df;">
+                    <kbd style="background:#1e293b; color:var(--neon); padding:1px 5px; border-radius:3px; border:1px solid #334155;">Tab</kbd> Next field<br>
+                    <kbd style="background:#1e293b; color:var(--neon); padding:1px 5px; border-radius:3px; border:1px solid #334155;">Enter</kbd> Submit form
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

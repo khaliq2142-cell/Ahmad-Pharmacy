@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block nav_dash %}active{% endblock %}
+
+{% block ticker_extra %}
+TODAY'S SALES: Rs.{{ "%.0f"|format(today_sale|float) }} &nbsp;|&nbsp;
+LOW STOCK: {{ low_stock }} ITEMS &nbsp;|&nbsp;
+NEAR EXPIRY: {{ expiring_count }} BATCHES &nbsp;|&nbsp;
+{% endblock %}
+
+{% block extra_css %}
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+.chart-row { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-bottom: 24px; }
+.bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.quick-actions { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+.qa-btn {
+    display: flex; align-items: center; gap: 9px;
+    padding: 10px 18px; border-radius: 10px; font-weight: 700;
+    font-size: 12.5px; border: 1.5px solid var(--border);
+    background: white; color: var(--text-main); text-decoration: none;
+    cursor: pointer; transition: all 0.18s; box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.qa-btn:hover { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
+.qa-btn i { font-size: 15px; }
+.sale-badge { display: inline-block; padding: 3px 9px; border-radius: 9px; font-size: 9.5px; font-weight: 800; background: #f1f5f9; color: var(--text-muted); }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Command Center</div>
+        <div class="page-subtitle">{{ session.get('user','Admin')|upper }} · Terminal 01 · Live Dashboard</div>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn-pro btn-ghost" onclick="location.reload()"><i class="fas fa-sync"></i> Refresh</button>
+        <a href="/export_inventory" class="btn-pro btn-primary-pro"><i class="fas fa-file-csv"></i> Export</a>
+    </div>
+</div>
+
+<!-- Quick Action Dock -->
+<div class="quick-actions">
+    <a href="/billing"       class="qa-btn"><i class="fas fa-cash-register text-primary"></i> New Sale <kbd>F5</kbd></a>
+    <a href="/inventory"     class="qa-btn"><i class="fas fa-boxes text-success"></i> Inventory <kbd>F2</kbd></a>
+    <a href="/new_stock_add" class="qa-btn"><i class="fas fa-plus-circle text-warning"></i> Add Stock <kbd>F3</kbd></a>
+    <a href="/purchase_entry"class="qa-btn"><i class="fas fa-truck text-danger"></i> Purchase <kbd>F4</kbd></a>
+    <a href="/expiry_alerts" class="qa-btn"><i class="fas fa-hourglass-end text-danger"></i> Expiry Alerts</a>
+    <a href="/reports"       class="qa-btn"><i class="fas fa-chart-bar text-purple" style="color:#8b5cf6"></i> Reports <kbd>F8</kbd></a>
+</div>
+
+<!-- KPI GRID -->
+<div class="kpi-grid">
+    <a href="/reports" class="kpi-card kpi-blue">
+        <div class="kpi-icon blue"><i class="fas fa-chart-line"></i></div>
+        <div class="kpi-label">Today's Sales</div>
+        <div class="kpi-value" style="font-size:20px;">Rs.{{ "%.0f"|format(today_sale|float) }}</div>
+        <div class="kpi-sub"><i class="fas fa-arrow-up text-success"></i> Live total</div>
+    </a>
+    <a href="/short_stock" class="kpi-card kpi-orange">
+        <div class="kpi-icon orange"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="kpi-label">Low Stock Items</div>
+        <div class="kpi-value">{{ low_stock }}</div>
+        <div class="kpi-sub">Need reorder</div>
+    </a>
+    <a href="/expiry_alerts" class="kpi-card kpi-red">
+        <div class="kpi-icon red"><i class="fas fa-hourglass-end"></i></div>
+        <div class="kpi-label">Near Expiry</div>
+        <div class="kpi-value">{{ expiring_count }}</div>
+        <div class="kpi-sub">Within 6 months</div>
+    </a>
+    <a href="/inventory" class="kpi-card kpi-green">
+        <div class="kpi-icon green"><i class="fas fa-pills"></i></div>
+        <div class="kpi-label">Total SKUs</div>
+        <div class="kpi-value">{{ total_items }}</div>
+        <div class="kpi-sub">In system</div>
+    </a>
+    <a href="/inventory" class="kpi-card kpi-purple">
+        <div class="kpi-icon purple"><i class="fas fa-ban"></i></div>
+        <div class="kpi-label">Out of Stock</div>
+        <div class="kpi-value">{{ out_of_stock }}</div>
+        <div class="kpi-sub">Zero quantity</div>
+    </a>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="chart-row">
+    <div class="card-glass">
+        <div class="card-title-bar"><i class="fas fa-chart-area text-primary"></i> 7-Day Revenue Performance</div>
+        <div style="position: relative; height: 220px; width: 100%;">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+    <div class="card-glass" style="display:flex;flex-direction:column;">
+        <div class="card-title-bar"><i class="fas fa-chart-pie text-success"></i> Stock Health</div>
+        <div style="flex:1; position:relative; min-height: 180px; width: 100%;">
+            <canvas id="stockChart"></canvas>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:5px;flex-wrap:wrap;">
+            <span style="font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;"></span>In Stock {{ in_stock }}
+            </span>
+            <span style="font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;display:inline-block;"></span>Low {{ low_stock }}
+            </span>
+            <span style="font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;">
+                <span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;"></span>Out {{ out_of_stock }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- BOTTOM ROW -->
+<div class="bottom-row" style="margin-bottom:40px;">
+    <!-- Recent Transactions -->
+    <div class="card-glass">
+        <div class="card-title-bar"><i class="fas fa-history text-accent" style="color:var(--accent)"></i> Recent Transactions</div>
+        {% if recent_sales %}
+        <div class="table-responsive">
+            <table class="table-pro" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Mode</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for sale in recent_sales %}
+                <tr>
+                    <td><a href="/print_bill/{{ sale.id }}" class="text-primary fw-bold text-decoration-none">#{{ sale.id }}</a></td>
+                    <td>{{ sale.customer_name or 'Walk-in' }}</td>
+                    <td class="text-mono fw-bold">Rs.{{ "%.0f"|format(sale.total_amount|float) }}</td>
+                    <td><span class="badge-pro badge-info">{{ sale.payment_method or 'CASH' }}</span></td>
+                    <td class="text-muted" style="font-size:11px;">{{ sale.sale_date }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5" style="color:var(--text-muted);">
+            <i class="fas fa-receipt" style="font-size:36px;opacity:0.3;"></i>
+            <div class="mt-2 fw-bold" style="font-size:12px;">No sales today</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Stock Alerts -->
+    <div class="card-glass">
+        <div class="card-title-bar"><i class="fas fa-bolt text-danger"></i> Critical Alerts</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="background:#fee2e2;border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px;">
+                <div style="background:#ef4444;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:white;font-size:16px;flex-shrink:0;">
+                    <i class="fas fa-exclamation"></i>
+                </div>
+                <div>
+                    <div style="font-weight:800;font-size:13px;color:#991b1b;">Low Stock Alert</div>
+                    <div style="font-size:11px;color:#b91c1c;">{{ low_stock }} items below reorder level</div>
+                </div>
+                <a href="/short_stock" class="btn-pro btn-danger-pro ms-auto" style="padding:5px 12px;font-size:11px;">View</a>
+            </div>
+
+            <div style="background:#fef3c7;border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px;">
+                <div style="background:#f59e0b;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:white;font-size:16px;flex-shrink:0;">
+                    <i class="fas fa-hourglass"></i>
+                </div>
+                <div>
+                    <div style="font-weight:800;font-size:13px;color:#92400e;">Expiry Alert</div>
+                    <div style="font-size:11px;color:#b45309;">{{ expiring_count }} batches expiring soon</div>
+                </div>
+                <a href="/expiry_alerts" class="btn-pro ms-auto" style="padding:5px 12px;font-size:11px;background:#f59e0b;color:white;">View</a>
+            </div>
+
+            <div style="background:#d1fae5;border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px;">
+                <div style="background:#10b981;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:white;font-size:16px;flex-shrink:0;">
+                    <i class="fas fa-check"></i>
+                </div>
+                <div>
+                    <div style="font-weight:800;font-size:13px;color:#065f46;">In-Stock Items</div>
+                    <div style="font-size:11px;color:#047857;">{{ in_stock }} medicines available</div>
+                </div>
+                <a href="/inventory" class="btn-pro btn-success-pro ms-auto" style="padding:5px 12px;font-size:11px;">View</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Revenue Chart
+    const ctxRev = document.getElementById('revenueChart');
+    if (ctxRev) {
+        new Chart(ctxRev, {
+            type: 'line',
+            data: {
+                labels: {{ days_labels | tojson }},
+                datasets: [{
+                    label: 'Revenue (Rs.)',
+                    data: {{ weekly_data | tojson }},
+                    borderColor: '#2563eb',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#2563eb',
+                    pointRadius: 4,
+                    fill: true,
+                    backgroundColor: 'rgba(37,99,235,0.1)',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 500 },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { weight: '700', size: 10 } } },
+                    y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 9 }, callback: v => 'Rs.' + v.toLocaleString() } }
+                }
+            }
+        });
+    }
+
+    // Stock Pie
+    const ctxPie = document.getElementById('stockChart');
+    if (ctxPie) {
+        new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['In Stock', 'Low Stock', 'Out of Stock'],
+                datasets: [{
+                    data: [{{ in_stock }}, {{ low_stock }}, {{ out_of_stock }}],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                cutout: '70%',
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 500 },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+</script>
+{% endblock %}

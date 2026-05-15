@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS Terminal | Ahmad Wellness ERP</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.js"></script>
+<style>
+:root {
+    --pos-bg:    #0d1117;
+    --pos-card:  #161b22;
+    --pos-border:#21262d;
+    --neon:      #38bdf8;
+    --green:     #10b981;
+    --red:       #ef4444;
+    --yellow:    #f59e0b;
+    --white:     #f0f6fc;
+    --muted:     #6e7681;
+    --accent:    #2563eb;
+    --font:      'Inter', sans-serif;
+    --mono:      'JetBrains Mono', monospace;
+    --topbar-h:  50px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100vh; overflow: hidden; }
+body { background: var(--pos-bg); color: var(--white); font-family: var(--font); font-size: 13px; }
+
+/* ─── TOP BAR ──────────────────────────────────────────────── */
+.pos-topbar {
+    height: var(--topbar-h); background: var(--pos-card);
+    border-bottom: 1px solid var(--pos-border);
+    display: flex; align-items: center; padding: 0 20px;
+    gap: 14px; position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+}
+.pos-brand { font-weight: 900; font-size: 15px; letter-spacing: -0.5px; color: var(--neon); }
+.pos-nav-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 14px; border-radius: 7px;
+    border: 1px solid var(--pos-border); color: var(--muted);
+    text-decoration: none; font-size: 12px; font-weight: 600;
+    cursor: pointer; background: transparent;
+    transition: all 0.15s;
+}
+.pos-nav-btn:hover { border-color: var(--neon); color: var(--neon); }
+.pos-clock { font-family: var(--mono); color: var(--neon); font-size: 14px; font-weight: 700; margin-left: auto; }
+.pos-status { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--green); }
+.pos-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 5px var(--green); }
+
+/* ─── MAIN LAYOUT ───────────────────────────────────────────── */
+.pos-layout {
+    display: grid; grid-template-columns: 70px 1fr 390px;
+    height: calc(100vh - var(--topbar-h));
+    margin-top: var(--topbar-h);
+    gap: 0;
+}
+
+/* ─── FAR LEFT: SESSIONS ───────────────────────────────────────── */
+.pos-sessions {
+    background: var(--pos-card); border-right: 1px solid var(--pos-border);
+    display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 10px;
+    overflow-y: auto;
+}
+.session-btn {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: var(--pos-bg); border: 1px solid var(--pos-border);
+    color: var(--muted); cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; position:relative;
+}
+.session-btn:hover { border-color: var(--neon); color: var(--neon); }
+.session-btn.active { background: rgba(56,189,248,0.15); border-color: var(--neon); color: var(--neon); border-width: 2px; }
+.session-del {
+    position: absolute; top: -5px; right: -5px; background: var(--red); color: white;
+    width: 16px; height: 16px; border-radius: 50%; font-size: 9px; line-height: 16px; text-align: center;
+    cursor: auto; pointer-events:none; border: 2px solid var(--pos-card); display:none;
+}
+.session-btn:not(.sys-btn):hover .session-del { display:block; cursor:pointer; pointer-events:auto; }
+
+/* ─── CENTER: CART AREA ───────────────────────────────────────── */
+.pos-left {
+    display: flex; flex-direction: column;
+    border-right: 1px solid var(--pos-border);
+    overflow: hidden;
+}
+
+/* Search bar */
+.search-zone {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--pos-border);
+    background: var(--pos-card);
+}
+.search-wrap { position: relative; }
+.search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+#medicineSearch {
+    width: 100%; background: var(--pos-bg); border: 1.5px solid var(--pos-border);
+    border-radius: 9px; padding: 10px 14px 10px 40px;
+    font-size: 15px; font-weight: 600; color: var(--white);
+    font-family: var(--font); outline: none; transition: border-color 0.2s;
+}
+#medicineSearch:focus { border-color: var(--neon); box-shadow: 0 0 0 3px rgba(56,189,248,0.15); }
+#medicineSearch::placeholder { color: var(--muted); }
+
+/* Autocomplete dropdown */
+#suggestions {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 10000;
+    background: var(--pos-card); border: 1px solid var(--pos-border);
+    border-top: none; border-radius: 0 0 10px 10px;
+    max-height: 280px; overflow-y: auto; display: none;
+}
+.sug-item {
+    padding: 11px 16px; cursor: pointer; display: flex;
+    align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--pos-border); transition: background 0.1s;
+}
+.sug-item:hover, .sug-item.focused { background: rgba(56,189,248,0.08); }
+.sug-name { font-weight: 700; font-size: 13px; color: var(--white); }
+.sug-formula { font-size: 10.5px; color: var(--muted); }
+.sug-price { font-family: var(--mono); font-weight: 800; color: var(--green); font-size: 13px; }
+.sug-qty { font-size: 11px; color: var(--muted); }
+.sug-low { color: var(--yellow); }
+.sug-out { color: var(--red); }
+
+/* Cart table */
+.cart-table-wrap { flex: 1; overflow-y: auto; overflow-x:hidden; background:var(--pos-bg); }
+.cart-table { width: 100%; border-collapse: collapse; }
+.cart-table thead th {
+    position: sticky; top: 0; padding: 10px 14px;
+    background: rgba(13,17,23,0.95); font-size: 10px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted);
+    border-bottom: 1px solid var(--pos-border); z-index:5;
+    white-space: nowrap;
+}
+.cart-table tbody tr { border-bottom: 1px solid var(--pos-border); transition: background 0.12s; }
+.cart-table tbody tr:hover, .cart-table tbody tr.selected { background: rgba(255,255,255,0.05); }
+.cart-table td { padding: 9px 12px; vertical-align: middle; }
+.medicine-name { font-weight: 700; font-size: 13px; color: var(--white); }
+.medicine-formula { font-size: 10px; color: var(--muted); }
+.qty-input {
+    width: 50px; text-align: center; background: var(--pos-bg);
+    border: 1px solid var(--pos-border); border-radius: 6px;
+    color: var(--white); padding: 5px; font-family: var(--mono);
+    font-size: 13px; font-weight: 700;
+}
+.qty-input:focus { outline: none; border-color: var(--neon); }
+.disc-input {
+    width: 45px; text-align: center; background: var(--pos-bg);
+    border: 1px solid var(--pos-border); border-radius: 6px;
+    color: var(--yellow); padding: 5px; font-family: var(--mono); font-size: 12px;
+}
+.disc-input:focus { outline: none; border-color: var(--yellow); }
+.remove-btn {
+    background: none; border: none; color: #3d444d;
+    cursor: pointer; font-size: 14px; padding: 4px; border-radius: 4px;
+}
+.remove-btn:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+.item-total { font-family: var(--mono); font-weight: 800; color: var(--green); font-size: 13px; }
+
+/* Empty cart */
+.empty-cart {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; padding: 40px; color: var(--muted);
+}
+.empty-cart i { font-size: 56px; opacity: 0.15; margin-bottom: 16px; }
+.empty-cart p { font-weight: 700; font-size: 14px; text-align: center; }
+
+/* ─── RIGHT: SUMMARY PANEL ──────────────────────────────────── */
+.pos-right {
+    display: flex; flex-direction: column;
+    background: var(--pos-card); overflow: hidden;
+    border-left: 1px solid var(--pos-border);
+}
+
+/* Customer info */
+.cust-section { padding: 12px 16px; border-bottom: 1px solid var(--pos-border); }
+.sect-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 8px; display:flex; justify-content:space-between; align-items:center; }
+.pos-input {
+    width: 100%; background: var(--pos-bg); border: 1px solid var(--pos-border);
+    border-radius: 7px; padding: 8px 12px; color: var(--white); font-family: var(--font); font-size: 12.5px; font-weight: 500; outline: none; transition: border-color 0.15s;
+}
+.pos-input:focus { border-color: var(--neon); }
+
+/* Totals */
+.totals-section {
+    padding: 12px 16px; border-bottom: 1px solid var(--pos-border);
+    background: rgba(13,17,23,0.3); flex-shrink: 0;
+}
+.total-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.02); }
+.total-row:last-child { border-bottom: none; }
+.total-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+.total-val { font-family: var(--mono); font-weight: 700; color: var(--white); font-size: 13px; }
+.grand-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 8px; padding: 12px 16px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(37,99,235,0.2), rgba(56,189,248,0.1));
+    border: 1px solid rgba(56,189,248,0.2);
+}
+.grand-lbl { font-size: 13px; font-weight: 800; color: var(--neon); }
+.grand-val { font-family: var(--mono); font-size: 20px; font-weight: 900; color: var(--neon); }
+
+/* Discount row */
+.disc-section { padding: 10px 16px; border-bottom: 1px solid var(--pos-border); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Payment & Balance */
+.payment-section { padding: 12px 16px; border-bottom: 1px solid var(--pos-border); flex: 1; overflow-y: auto; }
+.pay-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.pay-mode {
+    padding: 8px 4px; text-align: center; border-radius: 8px;
+    border: 1.5px solid var(--pos-border); cursor: pointer;
+    font-size: 11px; font-weight: 800; color: var(--muted);
+    transition: all 0.15s; background: none;
+}
+.pay-mode:hover { border-color: var(--neon); color: var(--neon); }
+.pay-mode.active { border-color: var(--neon); color: var(--neon); background: rgba(56,189,248,0.1); }
+.pay-mode i { display: block; font-size: 14px; margin-bottom: 4px; }
+.amt-paid-wrap { display: flex; align-items: center; justify-content: space-between; background: var(--pos-bg); border: 1.5px solid var(--green); border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; }
+.amt-paid-wrap input { background: transparent; border: none; font-size: 18px; font-weight: 800; color: var(--green); font-family: var(--mono); outline: none; width: 100%; text-align: right; }
+.amt-ret-wrap { display: flex; justify-content: space-between; padding: 8px 12px; background: rgba(239,68,68,0.1); border-radius: 8px; border: 1px solid rgba(239,68,68,0.2); }
+.amt-ret-lbl { color: var(--red); font-weight: 700; font-size: 12px; }
+.amt-ret-val { color: var(--red); font-weight: 900; font-size: 16px; font-family: var(--mono); }
+
+/* Action buttons */
+.action-section { padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--pos-card); border-top: 1px solid var(--pos-border); }
+.btn-complete {
+    grid-column: 1 / -1; width: 100%; padding: 14px; border-radius: 10px;
+    background: linear-gradient(135deg, #10b981, #059669); border: none; color: white; font-size: 16px; font-weight: 900; cursor: pointer; letter-spacing: 0.5px;
+    box-shadow: 0 4px 20px rgba(16,185,129,0.35); transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.btn-complete:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(16,185,129,0.45); }
+.btn-complete:active { transform: translateY(0); }
+.btn-cancel-sale { padding: 10px; border-radius: 9px; background: none; border: 1.5px solid #3d444d; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; display:flex; justify-content:center; align-items:center; gap:6px; }
+.btn-cancel-sale:hover { border-color: var(--red); color: var(--red); }
+.btn-hold-sale { padding: 10px; border-radius: 9px; background: none; border: 1.5px solid #3d444d; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; display:flex; justify-content:center; align-items:center; gap:6px; }
+.btn-hold-sale:hover { border-color: var(--yellow); color: var(--yellow); }
+
+/* Item counter */
+.item-count-badge { background: var(--accent); color: white; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+
+/* KB hints at bottom */
+.pos-kb { display: flex; gap: 12px; padding: 8px 18px; border-top: 1px solid var(--pos-border); flex-wrap: wrap; background:var(--pos-card); }
+.pos-kb-hint { font-size: 10px; color: #6e7681; display: flex; align-items: center; gap: 4px; font-weight:600; }
+.pos-kb-key { background: #21262d; border: 1px solid #30363d; color: var(--neon); font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+
+/* Modals */
+.pos-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.pos-modal { background: var(--pos-card); border: 1px solid var(--pos-border); border-radius: 12px; width: 500px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+.modal-title { font-size: 18px; font-weight: 800; color: var(--white); margin-bottom: 16px; display:flex; align-items:center; gap:8px; }
+.modal-close { position:absolute; top:24px; right:24px; cursor:pointer; color:var(--muted); font-size:18px; }
+.modal-close:hover { color:var(--red); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="pos-topbar">
+    <div class="pos-brand"><i class="fas fa-cash-register me-2"></i>POS System</div>
+    <a href="/" class="pos-nav-btn"><i class="fas fa-desktop"></i> Dashboard</a>
+    <a href="/inventory" class="pos-nav-btn"><i class="fas fa-boxes"></i> Inventory (F3)</a>
+    <a href="/returns" class="pos-nav-btn"><i class="fas fa-undo"></i> Returns</a>
+    <div class="pos-status ms-3"><div class="pos-dot"></div> LIVE PROCESS</div>
+    <div class="pos-clock" id="posTime">--:--:--</div>
+    <a href="/logout" class="pos-nav-btn" style="border-color:#3d444d;"><i class="fas fa-power-off"></i></a>
+</div>
+
+<div class="pos-layout">
+
+    <!-- ═══════════════════════════════════════════════════ SESSIONS COLLUMN -->
+    <div class="pos-sessions" id="sessionList">
+        <!-- New Session btn -->
+        <button class="session-btn sys-btn" onclick="addNewSession()" title="New Customer (F5)" style="border-color:var(--green);color:var(--green);"><i class="fas fa-plus"></i></button>
+        <!-- Dynamic sessions will populate here -->
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════ CENTER CART -->
+    <div class="pos-left">
+
+        <!-- Search Zone -->
+        <div class="search-zone">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;">
+                    Medicine Search &nbsp;
+                    <span id="cartCount" class="item-count-badge" style="display:none;">0 items</span>
+                </div>
+                <div style="font-size:10px;color:var(--muted);font-weight:600;"><span class="pos-kb-key" style="font-size:8px;">F2</span> Search Barcode/Name</div>
+            </div>
+            <div class="search-wrap">
+                <i class="fas fa-barcode search-icon"></i>
+                <input type="text" id="medicineSearch" placeholder="Scan barcode or type medicine name..." autocomplete="off">
+                <div id="suggestions"></div>
+            </div>
+        </div>
+
+        <!-- Cart Table -->
+        <div class="cart-table-wrap" id="cartWrap">
+            <div class="empty-cart" id="emptyCart">
+                <i class="fas fa-shopping-cart"></i>
+                <p>Cart is empty<br><small style="font-size:11px;opacity:0.7;">Scan item or search manually</small></p>
+            </div>
+            <table class="cart-table" id="cartTable" style="display:none;">
+                <thead>
+                    <tr>
+                        <th style="width:20px;">#</th>
+                        <th>Medicine & Batch</th>
+                        <th>Price</th>
+                        <th style="width:70px;">Qty</th>
+                        <th style="width:60px;">Disc%</th>
+                        <th>Total</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="cartBody"></tbody>
+            </table>
+        </div>
+
+        <!-- KB hints -->
+        <div class="pos-kb">
+            <div class="pos-kb-hint"><span class="pos-kb-key" style="color:var(--muted);">↑↓ / ←→</span> Navigate Grid</div>
+            <div class="pos-kb-hint"><span class="pos-kb-key" style="color:var(--red);">Del</span> Remove Item</div>
+            <div class="pos-kb-hint"><span class="pos-kb-key">F4</span> Apply Discount</div>
+            <div class="pos-kb-hint"><span class="pos-kb-key">F5</span> New Session</div>
+            <div class="pos-kb-hint"><span class="pos-kb-key">F6</span> Set Customer</div>
+            <div class="pos-kb-hint"><span class="pos-kb-key">F7</span> Pay Method</div>
+            <div class="pos-kb-hint"><span class="pos-kb-key" style="color:var(--green);">F10</span> Complete Sale</div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════ RIGHT PANEL -->
+    <div class="pos-right">
+
+        <!-- Customer -->
+        <div class="cust-section">
+            <div class="sect-label">Customer Info <span class="pos-kb-key" style="font-size:8px;">F6</span></div>
+            <div style="display:flex;gap:8px;">
+                <input type="text" class="pos-input" style="flex:1;" id="customerName" placeholder="Customer Name (Walk-in)">
+                <input type="text" class="pos-input" style="width:130px;" id="customerPhone" placeholder="Phone">
+            </div>
+        </div>
+
+        <!-- Totals (Fixed top of calculation) -->
+        <div class="totals-section">
+            <div class="total-row">
+                <span class="total-lbl">Sub Total</span>
+                <span class="total-val" id="subTotal">Rs. 0.00</span>
+            </div>
+            <div class="total-row">
+                <span class="total-lbl">Discount</span>
+                <span class="total-val text-warning" id="totalDisc">- Rs. 0.00</span>
+            </div>
+            <div class="total-row" style="border:none;">
+                <span class="total-lbl" style="display:flex;align-items:center;gap:6px;">
+                    GST % <input type="number" class="disc-input" id="gstInput" value="0" min="0" max="30" style="width:40px;height:24px;border:none;background:rgba(255,255,255,0.05);">
+                </span>
+                <span class="total-val text-warning" id="gstAmount">+ Rs. 0.00</span>
+            </div>
+            <div class="grand-row">
+                <div class="grand-lbl">GRAND TOTAL</div>
+                <div class="grand-val" id="grandTotal">Rs. 0.00</div>
+            </div>
+        </div>
+
+        <!-- Payment mode & Calculator -->
+        <div class="payment-section">
+            <div class="sect-label" style="margin-bottom:12px;">Global Discount (Rs.) <span class="pos-kb-key" style="font-size:8px;">F4</span></div>
+            <input type="number" class="pos-input" id="discountAmt" value="0" min="0" style="margin-bottom:12px;font-size:16px;font-weight:800;text-align:right;" onclick="this.select()">
+
+            <div class="sect-label">Payment Received <span class="pos-kb-key" style="font-size:8px;">F7</span></div>
+            <div class="pay-modes" id="payModesContainer">
+                <button class="pay-mode active" data-mode="Cash" onclick="selectPayMode(this)"><i class="fas fa-money-bill-wave"></i>Cash</button>
+                <button class="pay-mode" data-mode="Card" onclick="selectPayMode(this)"><i class="fas fa-credit-card"></i>Card</button>
+                <button class="pay-mode" data-mode="Digital" onclick="selectPayMode(this)"><i class="fas fa-qrcode"></i>Digital</button>
+            </div>
+
+            <div class="amt-paid-wrap">
+                <span style="font-size:11px;font-weight:800;color:var(--muted);width:60px;">PAID Rs.</span>
+                <input type="number" id="amtReceived" value="0" min="0" oninput="calcChange()" onclick="this.select()">
+            </div>
+
+            <div class="amt-ret-wrap">
+                <span class="amt-ret-lbl">CHANGE DUE</span>
+                <span class="amt-ret-val" id="amtChange">Rs. 0.00</span>
+            </div>
+        </div>
+
+        <!-- Complete / Cancel -->
+        <div class="action-section">
+            <button class="btn-complete" id="completeSaleBtn" onclick="completeSale()">
+                <i class="fas fa-check-circle"></i> COMPLETE SALE &nbsp;<span class="pos-kb-key" style="background:rgba(255,255,255,0.2);border:none;color:white;">F10</span>
+            </button>
+            <button class="btn-cancel-sale" onclick="clearCurrentSession()">
+                <i class="fas fa-times"></i> Clear <span class="pos-kb-key" style="font-size:8px;color:var(--muted);border-color:#3d444d;">Esc</span>
+            </button>
+            <button class="btn-hold-sale" onclick="printReceiptDirect()">
+                <i class="fas fa-print"></i> Print <span class="pos-kb-key" style="font-size:8px;color:var(--muted);border-color:#3d444d;">F8</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Held Bills Modal -->
+<div class="pos-modal-overlay" id="heldBillsModal">
+    <div class="pos-modal" style="position:relative;">
+        <i class="fas fa-times modal-close" onclick="document.getElementById('heldBillsModal').style.display='none'"></i>
+        <div class="modal-title"><i class="fas fa-pause-circle text-warning"></i> Held Bills (Recall)</div>
+        <div id="heldBillsList" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;padding-right:10px;">
+            <!-- Generated dynamically -->
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ================================================================
+   POS SYSTEM CORE JS - HIGH PERFORMANCE
+================================================================ */
+
+// ── Session & Cart Management (Multiple bills) ────────────────
+let sessions = {};
+let currentSessionId = Date.now().toString();
+let sugFocusIdx = -1;
+
+function initSessionSys() {
+    let saved = localStorage.getItem('posSessions');
+    if(saved) {
+        sessions = JSON.parse(saved);
+        const keys = Object.keys(sessions);
+        if(keys.length === 0) { createDefaultSession(); }
+        else { currentSessionId = keys[0]; }
+    } else {
+        createDefaultSession();
+    }
+    renderSessionTabs();
+    loadSession(currentSessionId);
+}
+
+function createDefaultSession() {
+    let id = Date.now().toString();
+    sessions[id] = {
+        cart: [],
+        payMode: 'Cash',
+        customerName: '',
+        customerPhone: '',
+        discountAmt: 0,
+        gstInput: 0,
+        amtReceived: 0,
+        cartFocusIdx: -1
+    };
+    currentSessionId = id;
+    saveSessions();
+}
+
+function saveSessions() {
+    if(sessions[currentSessionId]) {
+        // Sync inputs back to state before saving
+        sessions[currentSessionId].customerName = document.getElementById('customerName').value;
+        sessions[currentSessionId].customerPhone = document.getElementById('customerPhone').value;
+        sessions[currentSessionId].discountAmt = parseFloat(document.getElementById('discountAmt').value) || 0;
+        sessions[currentSessionId].gstInput = parseFloat(document.getElementById('gstInput').value) || 0;
+        sessions[currentSessionId].amtReceived = parseFloat(document.getElementById('amtReceived').value) || 0;
+    }
+    localStorage.setItem('posSessions', JSON.stringify(sessions));
+}
+
+function renderSessionTabs() {
+    const list = document.getElementById('sessionList');
+    const existing = Object.keys(sessions);
+    
+    // KEEP the + button
+    let html = `<button class="session-btn sys-btn" onclick="addNewSession()" title="New Session (F5)" style="border-color:var(--green);color:var(--green);"><i class="fas fa-plus"></i></button>`;
+    
+    existing.forEach((id, idx) => {
+        let s = sessions[id];
+        let initials = (s.customerName.trim() || 'W').substring(0, 2).toUpperCase();
+        let isActive = id === currentSessionId ? 'active' : '';
+        html += `
+            <div class="session-btn ${isActive}" onclick="switchSession('${id}')" title="${s.customerName||'Walk-in'}">
+                ${initials}
+                <div class="session-del" onclick="deleteSession(event, '${id}')"><i class="fas fa-times"></i></div>
+                ${s.cart.length ? `<div style="position:absolute;bottom:-3px;right:-3px;background:var(--accent);color:white;font-size:9px;padding:2px 4px;border-radius:10px;">${s.cart.length}</div>` : ''}
+            </div>
+        `;
+    });
+    list.innerHTML = html;
+}
+
+function addNewSession() {
+    saveSessions(); // preserve current
+    let id = Date.now().toString();
+    sessions[id] = { cart: [], payMode: 'Cash', customerName: '', customerPhone: '', discountAmt: 0, gstInput: 0, amtReceived: 0, cartFocusIdx: -1 };
+    currentSessionId = id;
+    saveSessions();
+    renderSessionTabs();
+    loadSession(currentSessionId);
+}
+
+function switchSession(id) {
+    saveSessions();
+    currentSessionId = id;
+    loadSession(currentSessionId);
+    renderSessionTabs();
+    searchEl.focus();
+}
+
+function deleteSession(e, id) {
+    e.stopPropagation();
+    let keys = Object.keys(sessions);
+    if(keys.length === 1) {
+        sessions[id] = { cart: [], payMode: 'Cash', customerName: '', customerPhone: '', discountAmt: 0, gstInput: 0, amtReceived: 0, cartFocusIdx: -1 };
+    } else {
+        delete sessions[id];
+        if(currentSessionId === id) {
+            currentSessionId = Object.keys(sessions)[0];
+        }
+    }
+    saveSessions();
+    renderSessionTabs();
+    loadSession(currentSessionId);
+}
+
+function loadSession(id) {
+    let s = sessions[id];
+    if(!s) return;
+    
+    document.getElementById('customerName').value = s.customerName;
+    document.getElementById('customerPhone').value = s.customerPhone;
+    document.getElementById('discountAmt').value = s.discountAmt || 0;
+    document.getElementById('gstInput').value = s.gstInput || 0;
+    document.getElementById('amtReceived').value = s.amtReceived || 0;
+    
+    setPayModeUI(s.payMode);
+    
+    // Quick validate max bounds
+    s.cart.forEach(item => { item.qty = Math.min(item.qty, item.maxQty); recalcRow(item); });
+    
+    renderCart();
+}
+
+function getS() { return sessions[currentSessionId]; }
+
+// ── Clock ─────────────────────────────────────────────────────
+function tick() {
+    const n = new Date();
+    document.getElementById('posTime').textContent = [n.getHours(), n.getMinutes(), n.getSeconds()].map(x => String(x).padStart(2,'0')).join(':');
+}
+tick(); setInterval(tick, 1000);
+
+// ── Search medicine ───────────────────────────────────────────
+const searchEl  = document.getElementById('medicineSearch');
+const sugBox    = document.getElementById('suggestions');
+let   lastQuery = '';
+let   debTimer  = null;
+
+searchEl.addEventListener('input', () => {
+    clearTimeout(debTimer);
+    const q = searchEl.value.trim();
+    if (q.length < 1) { hideSuggestions(); return; }
+    if (q === lastQuery) return;
+    lastQuery = q;
+    debTimer = setTimeout(() => fetchSuggestions(q), 150);
+});
+
+async function fetchSuggestions(q) {
+    try {
+        const res = await fetch(`/search_medicine_live?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        renderSuggestions(data);
+    } catch(e) { hideSuggestions(); }
+}
+
+function renderSuggestions(items) {
+    sugFocusIdx = -1;
+    if (!items || !items.length) {
+        sugBox.innerHTML = '<div class="sug-item"><span class="sug-formula">No medicines found</span></div>';
+        sugBox.style.display = 'block';
+        return;
+    }
+    sugBox.innerHTML = items.map((m, i) => {
+        const qtyClass = m.quantity <= 0 ? 'sug-out' : m.quantity < 10 ? 'sug-low' : 'sug-qty';
+        return `<div class="sug-item" data-idx="${i}" onclick="addToCart(${JSON.stringify(m).replace(/"/g,'&quot;')})">
+            <div>
+                <div class="sug-name">${m.name} <span class="badge bg-secondary ms-1" style="font-size:9px;">${m.batch_no||'N/A'}</span></div>
+                <div class="sug-formula">${m.formula || 'No formula'} &nbsp;·&nbsp;
+                    <span class="${qtyClass}">Stock: ${m.quantity}</span>
+                    ${m.expiry_date ? `&nbsp;·&nbsp; <span style="color:var(--white);">Exp: ${m.expiry_date}</span>` : ''}
+                </div>
+            </div>
+            <div style="text-align:right;">
+                <div class="sug-price">Rs. ${parseFloat(m.price).toFixed(2)}</div>
+                ${m.discount > 0 ? `<div class="sug-qty">Disc: ${m.discount}%</div>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+    sugBox.style.display = 'block';
+}
+
+function hideSuggestions() { sugBox.style.display = 'none'; sugFocusIdx = -1; }
+
+searchEl.addEventListener('keydown', e => {
+    const items = sugBox.querySelectorAll('.sug-item');
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if(items.length > 0) {
+            sugFocusIdx = Math.min(sugFocusIdx + 1, items.length - 1);
+            highlightSug(items);
+        }
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if(items.length > 0) {
+            sugFocusIdx = Math.max(sugFocusIdx - 1, 0);
+            highlightSug(items);
+        }
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (sugFocusIdx >= 0 && items[sugFocusIdx]) {
+            items[sugFocusIdx].click();
+        } else if (items.length === 1) {
+            items[0].click();
+        } else if (items.length > 1) {
+            items[0].click();
+        }
+    } else if (e.key === 'Escape') {
+        hideSuggestions();
+        searchEl.blur();
+    }
+});
+
+function highlightSug(items) {
+    items.forEach((it, idx) => it.classList.toggle('focused', idx === sugFocusIdx));
+    if (items[sugFocusIdx]) items[sugFocusIdx].scrollIntoView({ block: 'nearest' });
+}
+
+function parseExpiryWarning(expStr) {
+    if(!expStr) return false;
+    let d = new Date(expStr);
+    if(isNaN(d)) {
+        const parts = expStr.split('/');
+        if(parts.length===2) { d = new Date(parts[1], parts[0]-1); }
+        else return false;
+    }
+    const sixMonths = new Date();
+    sixMonths.setMonth(sixMonths.getMonth() + 6);
+    return d <= sixMonths;
+}
+
+// ── Cart Operations ───────────────────────────────────────────
+function addToCart(med) {
+    hideSuggestions();
+    searchEl.value = '';
+    lastQuery = '';
+    
+    let s = getS();
+
+    if(med.quantity <= 0) {
+        Swal.fire({ toast:true, position:'top-end', icon:'error', title:'Out of stock!', showConfirmButton:false, timer:1500, background:'#161b22', color:'#f0f6fc' });
+        searchEl.focus();
+        return;
+    }
+
+    if(parseExpiryWarning(med.expiry_date)) {
+        Swal.fire({ toast:true, position:'top-end', icon:'warning', title:`${med.name} expiring soon!`, showConfirmButton:false, timer:2500, background:'#161b22', color:'#f0f6fc' });
+    }
+
+    const existing = s.cart.find(i => i.id === med.id);
+    if (existing) {
+        if(existing.qty >= med.quantity) {
+             Swal.fire({ toast:true, position:'top-end', icon:'error', title:'Cannot exceed stock', showConfirmButton:false, timer:1500, background:'#161b22', color:'#f0f6fc' });
+             return;
+        }
+        existing.qty += 1;
+        recalcRow(existing);
+        renderCart();
+        searchEl.focus();
+        return;
+    }
+
+    const disc = parseFloat(med.discount) || 0;
+    const price = parseFloat(med.price) || 0;
+    s.cart.push({
+        id:      med.id,
+        name:    med.name,
+        batch:   med.batch_no || 'N/A',
+        exp:     med.expiry_date || 'N/A',
+        formula: med.formula || '',
+        price:   price,
+        qty:     1,
+        disc:    disc,
+        total:   price * (1 - disc/100),
+        maxQty:  med.quantity,
+    });
+    s.cartFocusIdx = s.cart.length - 1;
+    renderCart();
+    searchEl.focus();
+}
+
+function recalcRow(item) {
+    item.total = item.price * item.qty * (1 - item.disc/100);
+}
+
+function removeItem(idx) {
+    let s = getS();
+    s.cart.splice(idx, 1);
+    s.cartFocusIdx = Math.min(s.cartFocusIdx, s.cart.length - 1);
+    renderCart();
+}
+
+function renderCart(focusGrid = false) {
+    let s = getS();
+    saveSessions(); // preserve tab state counts
+    renderSessionTabs(); // refresh badge
+
+    const tbody   = document.getElementById('cartBody');
+    const empty   = document.getElementById('emptyCart');
+    const table   = document.getElementById('cartTable');
+    const counter = document.getElementById('cartCount');
+
+    if (!s.cart.length) {
+        empty.style.display = 'flex';
+        table.style.display = 'none';
+        counter.style.display = 'none';
+        updateTotals();
+        return;
+    }
+    empty.style.display  = 'none';
+    table.style.display  = 'table';
+    counter.style.display = 'inline';
+    counter.textContent  = s.cart.length + ' item' + (s.cart.length > 1 ? 's' : '');
+
+    tbody.innerHTML = s.cart.map((item, i) => {
+        const selClass = (i === s.cartFocusIdx) ? 'selected' : '';
+        const expStyle = parseExpiryWarning(item.exp) ? 'color:var(--yellow);' : 'color:var(--muted);';
+        return `
+        <tr class="${selClass}">
+            <td style="color:var(--muted);font-size:11px;">${i+1}</td>
+            <td>
+                <div class="medicine-name">${item.name} <span style="font-size:10px;color:var(--muted);">[${item.batch}]</span></div>
+                <div class="medicine-formula">${item.formula}</div>
+            </td>
+            <td class="text-mono" style="color:var(--white);">Rs.${item.price.toFixed(2)}</td>
+            <td>
+                <input type="number" class="qty-input row-qty" value="${item.qty}" min="1" max="${item.maxQty}"
+                    onchange="changeQty(${i}, this.value)"
+                    onfocus="getS().cartFocusIdx=${i}; renderCart();"
+                    ${item.qty >= item.maxQty ? 'style="border-color:var(--yellow);"' : ''}>
+            </td>
+            <td>
+                <input type="number" class="disc-input row-disc" value="${item.disc}" min="0" max="100"
+                    onchange="changeDisc(${i}, this.value)"
+                    onfocus="getS().cartFocusIdx=${i}; renderCart();">
+            </td>
+            <td class="item-total">Rs.${item.total.toFixed(2)}</td>
+            <td>
+                <button class="remove-btn" onclick="removeItem(${i})" tabindex="-1"><i class="fas fa-trash-alt"></i></button>
+            </td>
+        </tr>
+    `}).join('');
+
+    updateTotals();
+    
+    if(focusGrid && s.cartFocusIdx >= 0) {
+        let inputs = tbody.querySelectorAll(`tr:nth-child(${s.cartFocusIdx+1}) .qty-input`);
+        if(inputs.length) inputs[0].focus();
+    }
+}
+
+function changeQty(idx, val) {
+    let s = getS();
+    const q = parseInt(val) || 1;
+    s.cart[idx].qty = Math.max(1, Math.min(q, s.cart[idx].maxQty));
+    recalcRow(s.cart[idx]);
+    renderCart();
+    
+    // Automatically focus next logic (disc) or next row? Keeping it tight is good.
+    // Arrow keys allow the navigation smoothly now.
+}
+
+function changeDisc(idx, val) {
+    let s = getS();
+    s.cart[idx].disc = Math.max(0, Math.min(parseFloat(val) || 0, 100));
+    recalcRow(s.cart[idx]);
+    renderCart();
+}
+
+// ── Totals & Calculator ───────────────────────────────────────
+let internalGrandTotal = 0;
+
+function updateTotals() {
+    let s = getS();
+    const subTotal   = s.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const itemsDisc  = s.cart.reduce((sum, i) => sum + (i.price * i.qty * i.disc / 100), 0);
+    const billDiscRs = parseFloat(document.getElementById('discountAmt').value) || 0;
+    const gstPct     = parseFloat(document.getElementById('gstInput').value) || 0;
+
+    const discountedSub = subTotal - itemsDisc - billDiscRs;
+    const gstAmt        = discountedSub * gstPct / 100;
+    const grand         = Math.max(0, discountedSub + gstAmt);
+    internalGrandTotal  = grand;
+
+    document.getElementById('subTotal').textContent   = 'Rs. ' + subTotal.toFixed(2);
+    document.getElementById('totalDisc').textContent  = '- Rs. ' + (itemsDisc + billDiscRs).toFixed(2);
+    document.getElementById('gstAmount').textContent  = '+ Rs. ' + gstAmt.toFixed(2);
+    document.getElementById('grandTotal').textContent = 'Rs. ' + grand.toFixed(2);
+    
+    calcChange();
+    saveSessions();
+}
+
+function calcChange() {
+    let v = document.getElementById('amtReceived').value;
+    let paid = v === '' ? 0 : parseFloat(v) || 0;
+    
+    let wrap = document.querySelector('.amt-ret-wrap');
+    let lbl = document.querySelector('.amt-ret-lbl');
+    let val = document.getElementById('amtChange');
+    
+    if (paid > 0) {
+        if(paid >= internalGrandTotal) {
+            wrap.style.background = 'rgba(16,185,129,0.1)';
+            wrap.style.borderColor = 'rgba(16,185,129,0.2)';
+            lbl.style.color = 'var(--green)';
+            val.style.color = 'var(--green)';
+            lbl.textContent = 'RETURN CHANGE';
+            val.textContent = 'Rs. ' + (paid - internalGrandTotal).toFixed(2);
+        } else {
+            wrap.style.background = 'rgba(239,68,68,0.1)';
+            wrap.style.borderColor = 'rgba(239,68,68,0.2)';
+            lbl.style.color = 'var(--red)';
+            val.style.color = 'var(--red)';
+            lbl.textContent = 'BALANCE DUE';
+            val.textContent = 'Rs. ' + (internalGrandTotal - paid).toFixed(2);
+        }
+    } else {
+        wrap.style.background = 'rgba(13,17,23,0.5)';
+        wrap.style.borderColor = 'var(--pos-border)';
+        lbl.style.color = 'var(--muted)';
+        val.style.color = 'var(--white)';
+        lbl.textContent = 'DUE AMOUNT';
+        val.textContent = 'Rs. ' + internalGrandTotal.toFixed(2);
+    }
+}
+
+document.getElementById('discountAmt').addEventListener('input', updateTotals);
+document.getElementById('gstInput').addEventListener('input', updateTotals);
+
+document.getElementById('customerName').addEventListener('input', () => { renderSessionTabs(); saveSessions(); });
+
+// ── Payment mode ──────────────────────────────────────────────
+function setPayModeUI(mode) {
+    document.querySelectorAll('.pay-mode').forEach(b => b.classList.remove('active'));
+    let mBtn = document.querySelector(`[data-mode="${mode}"]`);
+    if(mBtn) mBtn.classList.add('active');
+    getS().payMode = mode;
+}
+function selectPayMode(el) {
+    setPayModeUI(el.dataset.mode);
+    saveSessions();
+}
+
+// ── Complete Sale ─────────────────────────────────────────────
+async function completeSale(forcePrint = false) {
+    let s = getS();
+    if (!s.cart.length) {
+        Swal.fire({ icon:'warning', title:'Empty Cart', text:'Add medicines before completing sale.', background:'#161b22', color:'#f0f6fc', confirmButtonColor:'#2563eb' });
+        return;
+    }
+
+    const btn = document.getElementById('completeSaleBtn');
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> ...';
+
+    const billDiscRs = parseFloat(document.getElementById('discountAmt').value) || 0;
+    const gstPct     = parseFloat(document.getElementById('gstInput').value) || 0;
+    const cName      = document.getElementById('customerName').value.trim() || 'Walk-in';
+    const cPhone     = document.getElementById('customerPhone').value.trim();
+    
+    // Safety check paid amount for cash logic
+    const paidRs = parseFloat(document.getElementById('amtReceived').value) || 0;
+
+    const payload = {
+        cart:           s.cart.map(i => ({ id: i.id, qty: i.qty, price: i.price, disc: i.disc, total: i.total, batch: i.batch })),
+        customer_name:  cName,
+        customer_phone: cPhone,
+        payment_mode:   s.payMode,
+        gst_percent:    gstPct,
+        discount_amount: billDiscRs,
+        grand_total:    internalGrandTotal,
+        amount_paid:    paidRs
+    };
+
+    try {
+        const res  = await fetch('/complete_sale', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+            
+            // Build confirmation string with exact payments
+            let msg = `Inv #${data.sale_id}<br>Total: <b>Rs. ${internalGrandTotal.toFixed(2)}</b><br>`;
+            if(paidRs > 0) {
+                msg += `Paid: <b>Rs. ${paidRs.toFixed(2)}</b><br>`;
+                msg += `Return: <b>Rs. ${Math.max(0, paidRs - internalGrandTotal).toFixed(2)}</b>`;
+            }
+            
+            if(forcePrint) {
+                window.open(`/print_bill/${data.sale_id}`, '_blank');
+                deleteSession(new Event('click'), currentSessionId);
+            } else {
+                await Swal.fire({
+                    icon: 'success',
+                    title: `Sale Confirmed`,
+                    html: `<div style="font-family:var(--mono);font-size:14px;background:rgba(0,0,0,0.2);padding:10px;border-radius:8px;">${msg}</div>`,
+                    background: '#161b22', color: '#f0f6fc',
+                    confirmButtonText: '🖨 Print Receipt',
+                    showCancelButton: true,
+                    cancelButtonText: 'Next Customer (Esc)',
+                    confirmButtonColor: '#10b981',
+                }).then(r => {
+                    if (r.isConfirmed) { window.open(`/print_bill/${data.sale_id}`, '_blank'); }
+                    deleteSession(new Event('click'), currentSessionId);
+                });
+            }
+        } else { throw new Error(data.message || 'Unknown error'); }
+    } catch (err) {
+        Swal.fire({ icon:'error', title:'Sale Failed', text: err.message, background:'#161b22', color:'#f0f6fc', confirmButtonColor:'#ef4444' });
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> COMPLETE SALE &nbsp;<span class="pos-kb-key" style="background:rgba(255,255,255,0.2);border:none;color:white;">F10</span>';
+    }
+}
+
+function clearCurrentSession() {
+    deleteSession(new Event('click'), currentSessionId);
+}
+
+function printReceiptDirect() {
+    Swal.fire({ toast:true, position:'top-end', icon:'info', title:'Only completed sales print directly. Use F10 or COMPLETE print dialog.', showConfirmButton:false, timer:3000, background:'#161b22', color:'#f0f6fc' });
+}
+
+// ── Global POS Keyboard Engine (PHASE 8 & 9) ───────────────────
+document.addEventListener('keydown', e => {
+    if(document.body.classList.contains('swal2-shown')) return;
+    
+    // F2 → Search
+    if (e.key === 'F2') { e.preventDefault(); searchEl.focus(); }
+    
+    // F3 → Inventory
+    if (e.key === 'F3') { e.preventDefault(); window.open('/inventory', '_blank'); }
+    
+    // F4 → Focus global discount
+    if (e.key === 'F4') { e.preventDefault(); document.getElementById('discountAmt').focus(); document.getElementById('discountAmt').select(); }
+    
+    // F5 → New Session
+    if (e.key === 'F5') { e.preventDefault(); addNewSession(); }
+    
+    // F6 → Customer input
+    if (e.key === 'F6') { e.preventDefault(); document.getElementById('customerName').focus(); }
+    
+    // F7 → Payment Received (Focus it and cycle mode if pressed again)
+    if (e.key === 'F7') {
+        e.preventDefault();
+        let amt = document.getElementById('amtReceived');
+        if(document.activeElement === amt) {
+             const modes = ['Cash', 'Card', 'Digital'];
+             let nextIdx = (modes.indexOf(getS().payMode) + 1) % modes.length;
+             setPayModeUI(modes[nextIdx]);
+        } else {
+             amt.focus(); amt.select();
+        }
+    }
+    
+    // F8 → Print / Directly Finish if complete via print trigger
+    if (e.key === 'F8') { e.preventDefault(); completeSale(true); }
+    
+    // F10 or Ctrl+S → Complete checkout
+    if (e.key === 'F10' || (e.ctrlKey && e.key === 's')) { e.preventDefault(); completeSale(); }
+    
+    // Esc → Close elements / Clear session
+    if (e.key === 'Escape') {
+        if(document.getElementById('heldBillsModal').style.display === 'flex') {
+            document.getElementById('heldBillsModal').style.display = 'none'; return;
+        }
+        if (sugBox.style.display !== 'none') { hideSuggestions(); searchEl.blur(); return; }
+        
+        let s = getS();
+        if (s.cart.length > 0) {
+            Swal.fire({ title: 'Clear current cart?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Clear', background:'#161b22', color:'#f0f6fc' })
+            .then(r => { if(r.isConfirmed) clearCurrentSession(); });
+        }
+    }
+    
+    // Arrow Key Navigation in Table grid
+    if (!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName) || document.activeElement === document.body) {
+        let s = getS();
+        if(s.cart.length > 0) {
+            if(e.key === 'ArrowDown') {
+                e.preventDefault(); s.cartFocusIdx = Math.min(s.cartFocusIdx + 1, s.cart.length - 1); renderCart(true);
+            }
+            if(e.key === 'ArrowUp') {
+                e.preventDefault(); s.cartFocusIdx = Math.max(s.cartFocusIdx - 1, 0); renderCart(true);
+            }
+            if(e.key === 'Delete') {
+                e.preventDefault(); if(s.cartFocusIdx >= 0) removeItem(s.cartFocusIdx);
+            }
+        }
+    }
+});
+
+// Init
+window.onload = () => { initSessionSys(); };
+</script>
+</body>
+</html>
